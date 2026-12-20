@@ -87,7 +87,6 @@ export function LoginPortal({ onAuthenticated, onOpenSimulator }: LoginPortalPro
     <section className="lp-stage" aria-label="Customer Banking Secure Login">
       <div className="lp-shell">
         <div className="lp-hero">
-          <span className="lp-eyebrow">RBI &amp; NPCI Customer Security Gateway</span>
           <h1 className="lp-title">Sign In to Your Customer Banking Hub</h1>
           <p className="lp-subtitle">
             Verify your identity with your registered <strong>Mobile Number</strong>,{' '}
