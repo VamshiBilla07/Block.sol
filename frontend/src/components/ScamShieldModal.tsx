@@ -95,6 +95,22 @@ export function ScamShieldModal({
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginTop: '4px' }}>
               ₹{amount.toLocaleString('en-IN')} → {payeeName || payeeUpi} ({payeeUpi})
             </p>
+            <div
+              style={{
+                marginTop: '6px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                color: 'var(--color-error)',
+                fontSize: '12px',
+                fontWeight: 700,
+              }}
+            >
+              Settlement Held · ₹0.00 moved in account · Flagged to Admin Fraud Ops
+            </div>
           </div>
           <button
             type="button"

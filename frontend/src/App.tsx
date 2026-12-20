@@ -432,7 +432,7 @@ export function App() {
       await recordPaymentAction(lastResult.transaction_id, 'cancelled');
       setEndBanner({
         type: 'cancelled',
-        text: `${t.modalCancel} (${lastResult.risk_score}/100)`,
+        text: `${t.modalCancel} (${lastResult.risk_score}/100) · ₹0.00 settled — money did not move, flagged to Admin Fraud Ops.`,
       });
       const updated = await getMetrics(metrics);
       setMetrics(updated);
