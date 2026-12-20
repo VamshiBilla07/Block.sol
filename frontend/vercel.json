@@ -12,6 +12,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://scamshield-upi-rose.vercel.app/api/$1"
+    },
+    {
+      "source": "/static/(.*)",
+      "destination": "https://scamshield-upi-rose.vercel.app/static/$1"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
