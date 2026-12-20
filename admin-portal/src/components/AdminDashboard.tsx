@@ -472,7 +472,9 @@ export function AdminDashboard() {
                       <thead>
                         <tr>
                           <th>Txn ID</th>
-                          <th>User → Payee VPA</th>
+                          <th>User</th>
+                          <th>Payee UPI ID</th>
+                          <th>Method</th>
                           <th>Amount</th>
                           <th>Score</th>
                           <th>Decision</th>
@@ -481,7 +483,7 @@ export function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredTxns.slice(0, 30).map((t) => (
+                        {filteredTxns.map((t) => (
                           <tr
                             key={t.txn_id}
                             className={selectedTxn?.txn_id === t.txn_id ? 'is-selected' : ''}
@@ -489,7 +491,15 @@ export function AdminDashboard() {
                             <td><code>{t.txn_id.slice(0, 11)}</code></td>
                             <td>
                               <strong>{t.user_id}</strong>
-                              <div className="md-row-sub">→ <code>{t.payee_vpa}</code></div>
+                            </td>
+                            <td>
+                              <strong>{t.payee_name || 'Merchant / P2P'}</strong>
+                              <div className="md-row-sub"><code>{t.payee_vpa}</code></div>
+                            </td>
+                            <td>
+                              <span className="md-pill">
+                                {t.txn_type === 'collect' ? 'UPI Collect' : 'UPI Send'}
+                              </span>
                             </td>
                             <td><strong>{formatInr(t.amount)}</strong></td>
                             <td>{t.model_score} → <strong>{t.risk_score}</strong></td>
