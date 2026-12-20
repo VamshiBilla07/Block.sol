@@ -307,18 +307,12 @@ export function postTicketChatMessage(
 }
 
 const MOCK_ADMIN_OVERVIEW: AdminOverview = {
-  summary: {
-    total_checks: 5,
-    pass_count: 2,
-    warn_count: 1,
-    block_count: 2,
-    catch_rate_pct: 95.0,
-    false_positive_rate_pct: 1.7,
-    mule_vpas_flagged: 2,
-    open_tickets: 1,
-    blocked_amount_inr: 60500,
-    avg_latency_ms: 6,
-  },
+  total_checked: 5,
+  total_blocked: 2,
+  total_warned: 1,
+  total_passed: 2,
+  total_protected_amount: 60500,
+  avg_latency_ms: 6,
   live_transactions: [
     {
       txn_id: 't_01MA95M3YMYPWZNCBYQJS2YP4Z',
@@ -431,7 +425,7 @@ const MOCK_ADMIN_OVERVIEW: AdminOverview = {
       created_at: '2026-12-20T13:20:00+05:30',
     },
   ],
-  mule_watchlist: [
+  mule_watch: [
     {
       vpa: 'kycrefund@okaxis',
       name: 'KYC Support Desk',
@@ -448,6 +442,11 @@ const MOCK_ADMIN_OVERVIEW: AdminOverview = {
       mule_flag: true,
       mule_reason: 'Digital arrest impersonation VPA',
     },
+  ],
+  algorithm_breakdown: [
+    { signal: 'COLLECT_REQUEST', count: 2 },
+    { signal: 'ON_CALL', count: 3 },
+    { signal: 'HIGH_AMOUNT', count: 2 },
   ],
   support_queue: [],
   policy: {
