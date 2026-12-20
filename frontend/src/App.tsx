@@ -677,7 +677,7 @@ export function App() {
         <>
           {/* Paytm-style Hero Banner */}
           <section className="paytm-hero" id="top">
-            <div className="container paytm-hero__grid">
+            <div className="container paytm-hero__grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
               <div>
                 <div className="paytm-hero__tag">
                   <ShieldCheck size={15} color="var(--color-paytm-cyan)" />
@@ -698,25 +698,6 @@ export function App() {
                     <FileWarning size={17} />
                     {t.heroCtaReport}
                   </button>
-                </div>
-              </div>
-
-              <div className="paytm-hero__stats">
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat1Title}</div>
-                  <div className="hero-stat-card__label">{t.stat1Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat2Title}</div>
-                  <div className="hero-stat-card__label">{t.stat2Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat3Title}</div>
-                  <div className="hero-stat-card__label">{t.stat3Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat4Title}</div>
-                  <div className="hero-stat-card__label">{t.stat4Sub}</div>
                 </div>
               </div>
             </div>
