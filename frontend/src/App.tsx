@@ -37,6 +37,7 @@ import {
   submitFeedback,
 } from './lib/api.js';
 import { UI_STRINGS } from './lib/i18n';
+import { EXTENDED_STRINGS } from './lib/i18nExtended';
 import type {
   CallState,
   ComplaintRecord,
@@ -159,6 +160,7 @@ export function App() {
   const [metrics, setMetrics] = useState<MetricsResponse>(INITIAL_METRICS as MetricsResponse);
 
   const t = UI_STRINGS[lang];
+  const tx = EXTENDED_STRINGS[lang];
 
   const ensureAudioElement = useCallback(() => {
     if (!activeAudioRef.current) {
@@ -562,7 +564,7 @@ export function App() {
                 aria-selected={activeTab === 'login'}
                 onClick={() => setActiveTab('login')}
               >
-                Customer Login
+                {tx.nav.customerLogin}
               </button>
             )}
             {session?.role === 'CUSTOMER' && (
@@ -572,7 +574,7 @@ export function App() {
                 aria-selected={activeTab === 'customer'}
                 onClick={() => setActiveTab('customer')}
               >
-                Customer Dashboard
+                {tx.nav.customerDashboard}
               </button>
             )}
             <button
@@ -648,7 +650,7 @@ export function App() {
                 title="Sign out and switch portal"
               >
                 <LogOut size={13} />
-                Sign Out
+                {tx.nav.signOut}
               </button>
             )}
             <button
@@ -1081,6 +1083,7 @@ export function App() {
         {activeTab === 'customer' && (
           session?.role === 'CUSTOMER' ? (
             <CustomerDashboard
+              lang={lang}
               dpdpAllowed={consentDecision === 'allowed'}
               onToggleDpdp={(allowed) => handleConsent(allowed ? 'allowed' : 'declined')}
               onOpenComplaintForTxn={(txnId) =>
@@ -1103,6 +1106,7 @@ export function App() {
         {activeTab === 'complaints' && (
           <ComplaintTracker
             key={complaintPrefill?.transaction_id || 'default'}
+            lang={lang}
             complaints={complaints}
             prefill={complaintPrefill}
             onSubmitComplaint={handleSubmitComplaint}
@@ -1111,6 +1115,7 @@ export function App() {
 
         {activeTab === 'metrics' && (
           <MetricsDashboard
+            lang={lang}
             metrics={metrics}
             onRefresh={handleRefreshMetrics}
             onReset={handleResetAll}
@@ -1148,7 +1153,7 @@ export function App() {
             onClick={() => setActiveTab('customer')}
           >
             <Shield size={20} />
-            <span>Customer</span>
+            <span>{tx.nav.customerShort}</span>
           </button>
         )}
         <button

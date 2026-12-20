@@ -34,7 +34,11 @@ import {
 } from '../lib/dashboards';
 import { submitFeedback } from '../lib/api.js';
 
+import { EXTENDED_STRINGS } from '../lib/i18nExtended';
+import type { VoiceLang } from '../types/scamshield';
+
 interface CustomerDashboardProps {
+  lang?: VoiceLang;
   dpdpAllowed: boolean;
   onToggleDpdp: (allowed: boolean) => void;
   onOpenComplaintForTxn?: (txnId: string) => void;
@@ -44,10 +48,12 @@ type TxnFilter = 'ALL' | 'PASS' | 'WARN' | 'BLOCK';
 type CustomerSection = 'payments' | 'accounts' | 'support' | 'rbi';
 
 export function CustomerDashboard({
+  lang = 'en',
   dpdpAllowed,
   onToggleDpdp,
   onOpenComplaintForTxn,
 }: CustomerDashboardProps) {
+  const cd = EXTENDED_STRINGS[lang].customer;
   const [section, setSection] = useState<CustomerSection>('payments');
   const [data, setData] = useState<CustomerOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -316,15 +322,13 @@ export function CustomerDashboard({
       <div className="md-header">
         <div>
           <span className="md-eyebrow">Customer Master Dashboard · RBI &amp; NPCI Compliant</span>
-          <h1 className="md-title">Accounts, Payments, AutoPay &amp; Human Support</h1>
-          <p className="md-subtitle">
-            Complete banking control center: balance inquiry, genuine &amp; flagged payments, AutoPay mandates, spam defense, and direct human support (no AI agents).
-          </p>
+          <h1 className="md-title">{cd.heroTitle}</h1>
+          <p className="md-subtitle">{cd.heroSub}</p>
         </div>
         <div className="md-header__actions">
           <button type="button" className="btn btn--primary" onClick={() => void load()}>
             <RefreshCw size={15} />
-            Sync Live Data
+            {cd.refreshData}
           </button>
         </div>
       </div>
@@ -397,48 +401,46 @@ export function CustomerDashboard({
       )}
 
       {loading && !data ? (
-        <div className="md-card md-empty">Loading customer banking &amp; safety profile…</div>
+        <div className="md-card md-empty">{cd.loading}</div>
       ) : data ? (
         <>
           {/* KPI Strip */}
           <div className="md-kpi-grid">
             <div className="md-card md-kpi">
-              <span className="md-kpi__label">Connected Accounts &amp; Balance</span>
+              <span className="md-kpi__label">{cd.accountsTitle}</span>
               <strong className="md-kpi__value">
                 {Object.keys(revealedAccounts).length > 0
                   ? formatInr(data.total_balance)
-                  : `${data.accounts.length} Accounts Linked`}
+                  : `${data.accounts.length}`}
               </strong>
-              <span className="md-kpi__meta">
-                Click &ldquo;Check Balance&rdquo; on any bank card below
-              </span>
+              <span className="md-kpi__meta">{cd.checkBalance}</span>
             </div>
             <div className="md-card md-kpi">
-              <span className="md-kpi__label">Total Payments (Genuine + Flagged)</span>
+              <span className="md-kpi__label">{cd.kpiTotalTxns}</span>
               <strong className="md-kpi__value">{data.payment_summary.total_count}</strong>
               <span className="md-kpi__meta">
-                <strong style={{ color: '#15803d' }}>{data.payment_summary.genuine_count} Genuine</strong> ·{' '}
-                <strong style={{ color: '#b45309' }}>{data.payment_summary.flagged_count} Flagged</strong> ·{' '}
-                <strong style={{ color: '#dc2626' }}>{data.payment_summary.blocked_count} Blocked</strong>
+                <strong style={{ color: '#15803d' }}>{data.payment_summary.genuine_count} {cd.filterPass}</strong> ·{' '}
+                <strong style={{ color: '#b45309' }}>{data.payment_summary.flagged_count} {cd.filterWarn}</strong> ·{' '}
+                <strong style={{ color: '#dc2626' }}>{data.payment_summary.blocked_count} {cd.filterBlock}</strong>
               </span>
             </div>
             <div className="md-card md-kpi">
-              <span className="md-kpi__label">Fraud Exposure Stopped</span>
+              <span className="md-kpi__label">{cd.kpiBlocked}</span>
               <strong className="md-kpi__value md-kpi__value--good">
                 {formatInr(data.payment_summary.protected_amount)}
               </strong>
               <span className="md-kpi__meta">
-                Genuine volume: {formatInr(data.payment_summary.genuine_amount)}
+                {formatInr(data.payment_summary.genuine_amount)}
               </span>
             </div>
             <div className="md-card md-kpi">
-              <span className="md-kpi__label">RBI Daily UPI Cap Used</span>
+              <span className="md-kpi__label">{cd.kpiActiveMandates}</span>
               <strong className="md-kpi__value">{formatInr(data.total_daily_used)}</strong>
               <div className="md-progress">
                 <div className="md-progress__bar" style={{ width: `${dailyPct}%` }} />
               </div>
               <span className="md-kpi__meta">
-                {dailyPct}% of {formatInr(data.rbi_controls.daily_upi_cap)} daily cap
+                {dailyPct}% / {formatInr(data.rbi_controls.daily_upi_cap)}
               </span>
             </div>
           </div>
@@ -453,7 +455,7 @@ export function CustomerDashboard({
               onClick={() => setSection('payments')}
             >
               <ShieldCheck size={16} />
-              Total Payments &amp; Review ({data.payment_summary.total_count})
+              {cd.tabPayments} ({data.payment_summary.total_count})
             </button>
             <button
               type="button"
@@ -463,7 +465,7 @@ export function CustomerDashboard({
               onClick={() => setSection('accounts')}
             >
               <Building2 size={16} />
-              Accounts, Balance &amp; AutoPay ({data.accounts.length})
+              {cd.tabAccounts} ({data.accounts.length})
             </button>
             <button
               type="button"
@@ -473,7 +475,7 @@ export function CustomerDashboard({
               onClick={() => setSection('support')}
             >
               <Headphones size={16} />
-              Customer Support &amp; Spam ({data.spam_messages.length})
+              {cd.tabSupport} ({data.spam_messages.length})
             </button>
             <button
               type="button"
@@ -483,7 +485,7 @@ export function CustomerDashboard({
               onClick={() => setSection('rbi')}
             >
               <Lock size={16} />
-              RBI &amp; Regulatory Rules
+              {cd.tabRbi}
             </button>
           </div>
 
@@ -494,7 +496,7 @@ export function CustomerDashboard({
                 <div className="md-card__head">
                   <div className="md-card__title-row">
                     <ShieldCheck size={18} />
-                    <h2>Total Payments &amp; Transaction Review</h2>
+                    <h2>{cd.paymentsTitle}</h2>
                   </div>
                   <div className="md-filter-pills">
                     {(['ALL', 'PASS', 'WARN', 'BLOCK'] as TxnFilter[]).map((f) => (
@@ -505,12 +507,12 @@ export function CustomerDashboard({
                         onClick={() => setFilter(f)}
                       >
                         {f === 'ALL'
-                          ? `All (${data.payment_summary.total_count})`
+                          ? `${cd.filterAll} (${data.payment_summary.total_count})`
                           : f === 'PASS'
-                            ? `Genuine (${data.payment_summary.genuine_count})`
+                            ? `${cd.filterPass} (${data.payment_summary.genuine_count})`
                             : f === 'WARN'
-                              ? `Flagged (${data.payment_summary.flagged_count})`
-                              : `Blocked (${data.payment_summary.blocked_count})`}
+                              ? `${cd.filterWarn} (${data.payment_summary.flagged_count})`
+                              : `${cd.filterBlock} (${data.payment_summary.blocked_count})`}
                       </button>
                     ))}
                   </div>
@@ -522,7 +524,7 @@ export function CustomerDashboard({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by VPA, payee name, Txn ID, or scam type…"
+                    placeholder={cd.searchPlaceholder}
                   />
                 </div>
 
@@ -530,12 +532,12 @@ export function CustomerDashboard({
                   <table className="md-table">
                     <thead>
                       <tr>
-                        <th>Txn Ref</th>
-                        <th>Payee</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Risk</th>
-                        <th>Review</th>
+                        <th>{cd.thTxn}</th>
+                        <th>{cd.thPayee}</th>
+                        <th>{cd.thAmount}</th>
+                        <th>{cd.thDecision}</th>
+                        <th>{cd.thScore}</th>
+                        <th>{cd.thAction}</th>
                       </tr>
                     </thead>
                     <tbody>

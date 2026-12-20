@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Check, Copy, FileWarning, Send } from 'lucide-react';
-import type { ComplaintRecord, ComplaintRequest } from '../types/scamshield';
+import { EXTENDED_STRINGS } from '../lib/i18nExtended';
+import type { ComplaintRecord, ComplaintRequest, VoiceLang } from '../types/scamshield';
 
 interface ComplaintTrackerProps {
+  lang?: VoiceLang;
   complaints: ComplaintRecord[];
   prefill?: {
     transaction_id: string;
@@ -12,12 +14,6 @@ interface ComplaintTrackerProps {
   } | null;
   onSubmitComplaint: (payload: ComplaintRequest) => Promise<void>;
 }
-
-const SAMPLE_STEPS = [
-  { label: 'Call 1930 (National Cybercrime Helpline) immediately', time: 'Step 1', done: true },
-  { label: 'Submit generated draft at cybercrime.gov.in', time: 'Step 2', done: true },
-  { label: 'Inform your bank to raise a UPI dispute & lien', time: 'Step 3', done: true },
-];
 
 const CATEGORY_OPTIONS = [
   'collect request scam',
@@ -29,10 +25,12 @@ const CATEGORY_OPTIONS = [
 ];
 
 export function ComplaintTracker({
+  lang = 'en',
   complaints,
   prefill,
   onSubmitComplaint,
 }: ComplaintTrackerProps) {
+  const c = EXTENDED_STRINGS[lang].complaints;
   const [txnId, setTxnId] = useState(prefill?.transaction_id ?? '');
   const [payeeUpi, setPayeeUpi] = useState(prefill?.payee_upi ?? 'cbi.verify.cell@okicici');
   const [amount, setAmount] = useState(String(prefill?.amount ?? 48000));
@@ -110,16 +108,14 @@ export function ComplaintTracker({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
           <FileWarning size={18} color="var(--color-paytm-navy)" />
           <h2 className="section-title" style={{ marginBottom: 0 }}>
-            Draft 1930 cybercrime complaint
+            {c.title}
           </h2>
         </div>
-        <p className="section-sub">
-          Generates a cybercrime.gov.in draft &amp; evidence pack for you to submit. Nothing is auto-filed to government portals.
-        </p>
+        <p className="section-sub">{c.sub}</p>
 
         <form className="form-grid" onSubmit={handleSubmit} noValidate>
           <div className="field">
-            <span className="field__label">Did you lose money?</span>
+            <span className="field__label">{c.lostMoneyLabel}</span>
             <div className="groove-tabs" style={{ marginBottom: 0 }}>
               <button
                 type="button"
@@ -127,7 +123,7 @@ export function ComplaintTracker({
                 aria-pressed={!lostMoney}
                 onClick={() => handleLostMoneyChange(false)}
               >
-                No (blocked in time)
+                {c.lostNo}
               </button>
               <button
                 type="button"
@@ -135,14 +131,14 @@ export function ComplaintTracker({
                 aria-pressed={lostMoney}
                 onClick={() => handleLostMoneyChange(true)}
               >
-                Yes (money debited)
+                {c.lostYes}
               </button>
             </div>
           </div>
 
           <div className="form-row-2">
             <label className="field">
-              <span className="field__label">Transaction ID (from payment check)</span>
+              <span className="field__label">{c.txnId}</span>
               <input
                 className="field__input field__input--mono"
                 placeholder="t_01..."
@@ -152,7 +148,7 @@ export function ComplaintTracker({
               />
             </label>
             <label className="field">
-              <span className="field__label">Amount (₹)</span>
+              <span className="field__label">{c.amount}</span>
               <input
                 className="field__input field__input--mono"
                 type="number"
@@ -166,7 +162,7 @@ export function ComplaintTracker({
 
           <div className="form-row-2">
             <label className="field">
-              <span className="field__label">Suspect UPI ID</span>
+              <span className="field__label">{c.suspectUpi}</span>
               <input
                 className="field__input field__input--mono"
                 value={payeeUpi}
@@ -175,7 +171,7 @@ export function ComplaintTracker({
               />
             </label>
             <label className="field">
-              <span className="field__label">Scam category</span>
+              <span className="field__label">{c.category}</span>
               <select
                 className="field__select"
                 value={category}
@@ -191,7 +187,7 @@ export function ComplaintTracker({
           </div>
 
           <label className="field">
-            <span className="field__label">Victim statement</span>
+            <span className="field__label">{c.summary}</span>
             <textarea
               className="field__textarea"
               value={description}
@@ -208,16 +204,14 @@ export function ComplaintTracker({
 
           <button type="submit" className="btn btn--navy btn--full" disabled={submitting}>
             <Send size={16} />
-            {submitting ? 'Generating complaint draft...' : 'Generate 1930 draft & evidence pack'}
+            {submitting ? c.submitting : c.submitBtn}
           </button>
         </form>
       </section>
 
       <section className="stock">
-        <h2 className="section-title">Complaint drafts &amp; next steps</h2>
-        <p className="section-sub">
-          Persisted in Rust backend SQLite for your review and submission.
-        </p>
+        <h2 className="section-title">{c.trackerTitle}</h2>
+        <p className="section-sub">{c.trackerSub}</p>
 
         {complaints.length === 0 ? (
           <div
@@ -229,14 +223,16 @@ export function ComplaintTracker({
             }}
           >
             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-paytm-navy)', marginBottom: '10px' }}>
-              Check a payment first, then generate a draft on the left
+              {c.sampleHeading}
             </div>
             <div className="timeline-list">
-              {SAMPLE_STEPS.map((step) => (
-                <div key={step.label} className="timeline-item">
-                  <span className="timeline-badge">{step.time}</span>
+              {c.sampleSteps.map((stepText, idx) => (
+                <div key={stepText} className="timeline-item">
+                  <span className="timeline-badge">
+                    {c.stepLabel} {idx + 1}
+                  </span>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                    {step.label}
+                    {stepText}
                   </div>
                 </div>
               ))}
@@ -244,9 +240,9 @@ export function ComplaintTracker({
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 'var(--space-md)' }}>
-            {complaints.map((c) => (
+            {complaints.map((item) => (
               <div
-                key={c.complaint_id}
+                key={item.complaint_id}
                 style={{
                   padding: 'var(--space-md)',
                   borderRadius: 'var(--radius-input)',
@@ -265,24 +261,24 @@ export function ComplaintTracker({
                 >
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-paytm-navy)' }}>
-                      {c.portal_ref_1930}
+                      {item.portal_ref_1930}
                     </div>
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                      {c.payee_upi} · ₹{c.amount.toLocaleString('en-IN')} · {c.category}
+                      {item.payee_upi} · ₹{item.amount.toLocaleString('en-IN')} · {item.category}
                     </div>
                   </div>
                   <span className="timeline-badge timeline-badge--done">
-                    {c.status}
+                    {item.status}
                   </span>
                 </div>
 
                 <div className="timeline-list" style={{ marginBottom: 'var(--space-sm)' }}>
-                  {c.steps.map((step) => (
+                  {item.steps.map((step) => (
                     <div key={step.label} className="timeline-item">
                       <span
                         className={`timeline-badge ${step.done ? 'timeline-badge--done' : ''}`}
                       >
-                        {step.done ? 'Next' : 'Queued'}
+                        {step.done ? c.doneLabel : c.queuedLabel}
                       </span>
                       <div>
                         <div style={{ fontSize: 'var(--text-xs)', fontWeight: 500 }}>
@@ -306,16 +302,16 @@ export function ComplaintTracker({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                     <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-paytm-navy)' }}>
-                      1930 / cybercrime.gov.in complaint draft
+                      {c.aiDraftTitle}
                     </span>
                     <button
                       type="button"
                       className="lang-btn"
-                      onClick={() => handleCopyDraft(c.complaint_id, c.ai_draft)}
+                      onClick={() => handleCopyDraft(item.complaint_id, item.ai_draft)}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                     >
-                      {copiedId === c.complaint_id ? <Check size={12} /> : <Copy size={12} />}
-                      {copiedId === c.complaint_id ? 'Copied' : 'Copy'}
+                      {copiedId === item.complaint_id ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedId === item.complaint_id ? c.copied : c.copy}
                     </button>
                   </div>
                   <pre
@@ -328,7 +324,7 @@ export function ComplaintTracker({
                       lineHeight: 1.45,
                     }}
                   >
-                    {c.ai_draft}
+                    {item.ai_draft}
                   </pre>
                 </div>
               </div>
