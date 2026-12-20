@@ -91,7 +91,7 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     heroCtaReport: 'Draft 1930 report',
     stat1Title: 'Rust ML',
     stat1Sub: 'GBDT + exact Shapley attribution',
-    stat2Title: '>70 Block',
+    stat2Title: '>70 Hard stop',
     stat2Sub: '40–70 Warn · <40 Pass',
     stat3Title: 'HI / MR',
     stat3Sub: 'Local-language voice alerts',
@@ -148,12 +148,12 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     modalCallFamily: 'Call family',
     modalProceed: 'Proceed anyway',
     modalReport: 'Report this fraud',
-    dpdpTitle: 'Allow call-state and message signals?',
+    dpdpTitle: "Allow ScamShield's AI safety checks?",
     dpdpBody:
-      'ScamShield checks active call state, time of day, confirmation speed, and any shared SMS/WhatsApp message before you pay to stop social-engineering scams.',
+      'To stop scams, ScamShield checks your call state, time of day, confirmation speed and any SMS/WhatsApp message you share before you pay.',
     dpdpNote:
-      'DPDP Act notice: Shared message text is stored only with your consent for fraud evidence and is never sold or shared with third parties.',
-    dpdpAllow: 'Allow signals',
+      "DPDP Act notice: If you allow, message text is checked by AI providers (LLM and ElevenLabs voice) that may process it outside India, and kept up to 180 days as fraud evidence. It is never sold. If you don't, checks run only on our server and the voice assistant is off. You can withdraw consent any time.",
+    dpdpAllow: 'Allow',
     dpdpDecline: 'Not now',
     scenarioLabels: {
       collect_kyc: 'KYC Refund Collect',
@@ -175,7 +175,7 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     heroCtaReport: '1930 रिपोर्ट ड्राफ़्ट करें',
     stat1Title: 'Rust ML',
     stat1Sub: 'GBDT + सटीक Shapley संकेत',
-    stat2Title: '>70 ब्लॉक',
+    stat2Title: '>70 हार्ड स्टॉप',
     stat2Sub: '40–70 चेतावनी · <40 सुरक्षित',
     stat3Title: 'हिंदी / मराठी',
     stat3Sub: 'स्थानीय भाषा में वॉइस अलर्ट',
@@ -232,11 +232,11 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     modalCallFamily: 'परिवार को कॉल करें',
     modalProceed: 'फिर भी आगे बढ़ें',
     modalReport: 'इस ठगी की रिपोर्ट करें',
-    dpdpTitle: 'कॉल-स्टेट और संदेश संकेतों की अनुमति दें?',
+    dpdpTitle: 'ScamShield की AI सुरक्षा जाँच की अनुमति दें?',
     dpdpBody:
-      'सोशल-इंजीनियरिंग ठगी रोकने के लिए ScamShield भुगतान से पहले सक्रिय कॉल स्थिति, समय, गति और साझा किए गए SMS/WhatsApp संदेश की जाँच करता है।',
+      'ठगी रोकने के लिए, भुगतान से पहले ScamShield आपकी कॉल स्थिति, समय, पुष्टि की गति और आपके द्वारा साझा किया गया SMS/WhatsApp संदेश जाँचता है।',
     dpdpNote:
-      'DPDP अधिनियम सूचना: साझा किया गया संदेश केवल आपकी सहमति से सबूत के लिए सहेजा जाता है और किसी तीसरे पक्ष को नहीं बेचा जाता।',
+      'DPDP अधिनियम सूचना: अनुमति देने पर संदेश का टेक्स्ट AI प्रदाता (LLM और ElevenLabs आवाज़) जाँचते हैं, जो भारत के बाहर हो सकते हैं, और ठगी के सबूत के लिए अधिकतम 180 दिन रखा जाता है। इसे कभी बेचा नहीं जाता। अनुमति न देने पर जाँच केवल हमारे सर्वर पर होती है और वॉइस सहायक बंद रहता है। आप कभी भी अनुमति वापस ले सकते हैं।',
     dpdpAllow: 'अनुमति दें',
     dpdpDecline: 'अभी नहीं',
     scenarioLabels: {
@@ -259,7 +259,7 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     heroCtaReport: '1930 तक्रार मसुदा',
     stat1Title: 'Rust ML',
     stat1Sub: 'GBDT + अचूक Shapley संकेत',
-    stat2Title: '>70 ब्लॉक',
+    stat2Title: '>70 हार्ड स्टॉप',
     stat2Sub: '40–70 इशारा · <40 सुरक्षित',
     stat3Title: 'मराठी / हिंदी',
     stat3Sub: 'स्थानिक भाषेत व्हॉइस अलर्ट',
@@ -316,11 +316,11 @@ export const UI_STRINGS: Record<VoiceLang, UiStrings> = {
     modalCallFamily: 'कुटुंबाला कॉल करा',
     modalProceed: 'तरीही पुढे जा',
     modalReport: 'या फसवणुकीची तक्रार करा',
-    dpdpTitle: 'कॉल स्थिती आणि मेसेज संकेतांना परवानगी द्यायची का?',
+    dpdpTitle: 'ScamShield च्या AI सुरक्षा तपासणीला परवानगी द्यायची का?',
     dpdpBody:
-      'फसवणूक टाळण्यासाठी ScamShield पेमेंटपूर्वी सक्रिय कॉल स्थिती, वेळ, वेग आणि शेअर केलेला SMS/WhatsApp मेसेज तपासते.',
+      'फसवणूक टाळण्यासाठी, पेमेंटपूर्वी ScamShield तुमची कॉल स्थिती, वेळ, पुष्टीचा वेग आणि तुम्ही शेअर केलेला SMS/WhatsApp मेसेज तपासते.',
     dpdpNote:
-      'DPDP कायदा सूचना: शेअर केलेला मेसेज केवळ तुमच्या संमतीने पुराव्यासाठी साठवला जातो आणि कोणाशीही शेअर केला जात नाही.',
+      'DPDP कायदा सूचना: परवानगी दिल्यास मेसेजचा मजकूर AI सेवा पुरवठादार (LLM आणि ElevenLabs आवाज) तपासतात, जे भारताबाहेर असू शकतात, आणि फसवणुकीच्या पुराव्यासाठी जास्तीत जास्त 180 दिवस ठेवला जातो. तो कधीही विकला जात नाही. परवानगी न दिल्यास तपासणी फक्त आमच्या सर्व्हरवर होते आणि व्हॉइस सहाय्यक बंद राहतो. तुम्ही कधीही परवानगी मागे घेऊ शकता.',
     dpdpAllow: 'परवानगी द्या',
     dpdpDecline: 'आत्ता नको',
     scenarioLabels: {

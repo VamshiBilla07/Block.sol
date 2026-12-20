@@ -504,6 +504,32 @@ impl LlmClient {
         parse_json_reply::<T>(content).map_err(CallError::Other)
     }
 
+    /// Consent-safe variant: never sends text to an external provider. Uses only the
+    /// local disk cache and the on-server keyword reader. Used when the user has not
+    /// given DPDP consent for third-party AI processing.
+    pub fn classify_text_local(
+        &self,
+        note: Option<&str>,
+        shared_message: Option<&str>,
+        payee_name: Option<&str>,
+    ) -> TextVerdict {
+        let mut payload = BTreeMap::new();
+        payload.insert("note".to_string(), Value::String(note.unwrap_or("").to_string()));
+        payload.insert(
+            "shared_message".to_string(),
+            Value::String(shared_message.unwrap_or("").to_string()),
+        );
+        payload.insert(
+            "payee_name".to_string(),
+            Value::String(payee_name.unwrap_or("").to_string()),
+        );
+        if let Some(mut cached) = self.cache_get::<TextVerdict>("classify", &payload) {
+            cached.source = "cache".to_string();
+            return cached;
+        }
+        keyword_verdict(note, shared_message, payee_name)
+    }
+
     pub async fn classify_text(
         &self,
         note: Option<&str>,

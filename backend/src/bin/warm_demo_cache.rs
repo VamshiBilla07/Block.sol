@@ -24,7 +24,8 @@ async fn main() {
 
     let model = ModelEngine::from_artifacts(&cfg.artifacts_dir);
     let llm = LlmClient::from_config(&cfg);
-    let tts = TtsClient::new(cfg.audio_dir.clone(), cfg.tts_enabled, cfg.tts_timeout_s);
+    let tts = TtsClient::new(cfg.audio_dir.clone(), cfg.tts_enabled, cfg.tts_timeout_s)
+        .with_elevenlabs(&cfg.elevenlabs);
 
     let providers: Vec<String> = llm
         .configured_providers()

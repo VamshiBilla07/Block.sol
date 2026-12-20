@@ -1,4 +1,4 @@
-# ScamShield — API Contract (v1, FROZEN)
+# ScamShield — API Contract (v1.2, FROZEN)
 
 This file is the single source of truth between backend and frontend.
 Both sides build against it. **Nobody changes it without telling the other person.**
@@ -189,13 +189,50 @@ The frontend's demo controller loads these and fires them through `/check-paymen
 
 ## 7. Health
 
-`GET /api/v1/health` → `{ "ok": true, "model_loaded": true, "llm_available": true, "demo_mode": true }`
+`GET /api/v1/health` → `{ "ok": true, "model_loaded": true, "llm_available": true, "demo_mode": true, "elevenlabs_tts": false, "voice_agent_available": false, "elevenlabs_accounts": 0, "elevenlabs_accounts_ready": 0 }`
+
+`elevenlabs_tts` is true when warnings are voiced by ElevenLabs; `voice_agent_available` is true when the live voice assistant (section 8) is configured. `elevenlabs_accounts` counts configured ElevenLabs accounts and `elevenlabs_accounts_ready` those not resting after a quota or key error.
+
+## 8. Live voice assistant (ElevenLabs)
+
+Two ways to start a call:
+- `POST /api/v1/checks/{txn_id}/agent-session`: about a paused payment.
+- `POST /api/v1/customer/agent-session`: from the customer dashboard (no payment on hold). Body may add `"user_id"` (defaults to the demo customer).
+
+Body (all optional): `{ "language": "hi" }`. When a live call dropped, also send `"failed_account"` (the `account` from the earlier response), `"failure"` (the error text, ≤500 chars) and `"history"` (≤20 lines of `{ "role": "agent" | "user", "text": "…" }`, ≤600 chars each). That account is rested and skipped, and the transcript goes to the backup agent so it carries on.
+
+```json
+{
+  "conversation_token": "<short-lived ElevenLabs WebRTC token>",
+  "server_location": "us",
+  "language": "hi",
+  "first_message": "नमस्ते, मैं स्कैमशील्ड की सुरक्षा सहायक हूँ। ...",
+  "override_first_message": false,
+  "dynamic_variables": {
+    "name": "Sunita",
+    "issue_type": "Payment paused by ScamShield: likely digital arrest (hard stop, risk 99/100)",
+    "transaction_details": "₹48,000 to \"CBI Verification Cell\" (payee name not verified). Flagged because: … The payment is on hold and has NOT been sent, …",
+    "history": "Preferred language: Hindi. No earlier conversation in this call.",
+    "previous_interaction": "None in this session."
+  },
+  "account": 0
+}
+```
+
+Errors: `404 TXN_NOT_FOUND`, `403 CONSENT_REQUIRED` (user has not allowed AI processing), `503 VOICE_AGENT_NOT_CONFIGURED`, `502 VOICE_AGENT_UNAVAILABLE` (every account failed).
+The backend tries the ElevenLabs accounts in order and skips any that are out of quota. The browser passes the token, `dynamic_variables` and `language` to `Conversation.startSession` from `@elevenlabs/client`, plus `first_message` only when `override_first_message` is true. The ElevenLabs API keys never leave the server. No user id, phone number, UPI handle, UPI note or forwarded message is sent to the agent, and 4–8 digit numbers (PINs, OTPs) are hidden from a reconnected call's transcript.
+
+## 9. Data rights (DPDP Act)
+
+`DELETE /api/v1/users/{user_id}/data` → `{ "ok": true, "deleted_rows": 42 }`. Deletes every check, action, feedback, complaint, report and payment-history row for the user, and the user record. Retention runs automatically at server start and every 6 hours (see `backend/PRIVACY.md`).
 
 ## Static files
 
-`GET /static/audio/{hash}.mp3` → pre-generated voice warning audio.
+`GET /static/audio/{hash}.mp3` → voice warning audio. ElevenLabs clips are named `el_{hash}.mp3`; gTTS clips `{hash}.mp3`.
 
 ---
 
 ## Changelog
 - v1 (2026-12-17): initial frozen contract.
+- v1.1 (2026-12-20): additive only. Health gains `elevenlabs_tts` and `voice_agent_available`; new voice-assistant and data-erasure endpoints; LLM text processing and AI complaint drafting now require DPDP consent.
+- v1.2 (2026-12-20): voice assistant. New `POST /api/v1/customer/agent-session`; multiple ElevenLabs accounts with automatic failover (`failed_account` / `failure` / `history` in the request, `account` and `override_first_message` in the response); `dynamic_variables` now match the team's agent prompt (`name`, `history`, `issue_type`, `transaction_details`, `previous_interaction`); health gains `elevenlabs_accounts` and `elevenlabs_accounts_ready`.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, PhoneCall, RotateCcw, ShieldAlert, Volume2, VolumeX, X } from 'lucide-react';
 import { UI_STRINGS } from '../lib/i18n';
 import type { PaymentCheckResponse, VoiceLang } from '../types/scamshield';
+import { VoiceAssistant } from './VoiceAssistant';
 
 interface ScamShieldModalProps {
   result: PaymentCheckResponse;
@@ -17,6 +18,8 @@ interface ScamShieldModalProps {
   onCancel: () => void;
   onProceedAnyway: () => void;
   onReportFraud: () => void;
+  /** Show the live ElevenLabs voice assistant (backend reports it as configured). */
+  voiceAgentAvailable?: boolean;
 }
 
 export function ScamShieldModal({
@@ -33,6 +36,7 @@ export function ScamShieldModal({
   onCancel,
   onProceedAnyway,
   onReportFraud,
+  voiceAgentAvailable = false,
 }: ScamShieldModalProps) {
   const t = UI_STRINGS[lang];
   const initialCooloff = result.cooloff_seconds ?? 0;
@@ -79,7 +83,7 @@ export function ScamShieldModal({
                 <AlertTriangle size={20} color="var(--color-warn)" />
               )}
               <span className={`score-band score-band--${result.decision}`}>
-                {result.decision.toUpperCase()} · {result.risk_score}/100
+                {isBlock ? 'HARD STOP' : result.decision.toUpperCase()} · {result.risk_score}/100
               </span>
               <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-paytm-navy)' }}>
                 {result.scam_type}
@@ -204,6 +208,17 @@ export function ScamShieldModal({
           </div>
           <div className="cooloff-timer">{secondsLeft}s</div>
         </div>
+
+        {voiceAgentAvailable && result.source === 'rust' && (
+          <VoiceAssistant
+            txnId={result.transaction_id}
+            lang={lang}
+            onCallStart={() => {
+              // Stop the recorded warning so it does not talk over the live assistant.
+              if (!isMuted) onToggleMute();
+            }}
+          />
+        )}
 
         {familyNotified && (
           <div

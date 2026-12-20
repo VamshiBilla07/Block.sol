@@ -32,14 +32,31 @@ async fn main() {
         }
     }
 
+    // DPDP retention (see PRIVACY.md): run now, then every 6 hours.
+    let retention_db = cfg.db_path.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(6 * 3600));
+        loop {
+            tick.tick().await;
+            let path = retention_db.clone();
+            match tokio::task::spawn_blocking(move || db::apply_retention(&path)).await {
+                Ok(Ok(n)) if n > 0 => tracing::info!("retention: {n} rows removed or redacted"),
+                Ok(Err(e)) => tracing::warn!("retention failed: {e}"),
+                _ => {}
+            }
+        }
+    });
+
     let addr_str = format!("{}:{}", cfg.host, cfg.port);
     let addr: SocketAddr = addr_str.parse().unwrap_or_else(|_| SocketAddr::from(([0, 0, 0, 0], 8000)));
     let model_loaded = AppState::from_config(cfg.clone());
     tracing::info!(
-        "ScamShield Rust backend listening on http://{} (model_loaded={}, demo_mode={}, db={})",
+        "ScamShield Rust backend listening on http://{} (model_loaded={}, demo_mode={}, elevenlabs_tts={}, voice_agent={}, db={})",
         addr,
         model_loaded.model.is_loaded(),
         cfg.demo_mode,
+        cfg.elevenlabs.tts_enabled(),
+        cfg.elevenlabs.agent_enabled(),
         cfg.db_path.display()
     );
 

@@ -1,4 +1,5 @@
 pub mod calibration;
+pub mod elevenlabs_pool;
 pub mod features;
 pub mod guardrails;
 pub mod llm;
@@ -8,3 +9,4 @@ pub mod scorer;
 pub mod templates;
 pub mod tts;
 pub mod voice_guard;
+pub mod voice_agent;

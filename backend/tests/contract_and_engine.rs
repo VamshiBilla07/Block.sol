@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 
 use scamshield_backend::app::{build_router, AppState};
-use scamshield_backend::config::Config;
+use scamshield_backend::config::{Config, ElevenLabsConfig};
 use scamshield_backend::db;
 use scamshield_backend::demo_data;
 use scamshield_backend::engine::llm::{self, LlmClient};
@@ -63,6 +63,7 @@ fn new_test_env(name: &str) -> TestEnv {
         llm_timeout_s: 4.0,
         tts_enabled: false,
         tts_timeout_s: 4.0,
+        elevenlabs: ElevenLabsConfig::default(),
         db_path: tmp.join("test.db"),
         cache_dir: tmp.join("cache"),
         artifacts_dir: root.join("ml").join("artifacts"),
@@ -130,7 +131,16 @@ async fn test_health() {
     let keys: HashSet<&str> = body.as_object().unwrap().keys().map(|k| k.as_str()).collect();
     assert_eq!(
         keys,
-        HashSet::from(["ok", "model_loaded", "llm_available", "demo_mode"])
+        HashSet::from([
+            "ok",
+            "model_loaded",
+            "llm_available",
+            "demo_mode",
+            "elevenlabs_tts",
+            "voice_agent_available",
+            "elevenlabs_accounts",
+            "elevenlabs_accounts_ready"
+        ])
     );
     assert_eq!(body["ok"], true);
     assert_eq!(body["model_loaded"], true);

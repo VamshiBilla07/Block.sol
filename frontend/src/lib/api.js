@@ -17,7 +17,7 @@ export const DEMO_SCENARIOS = [
   {
     id: 'collect_kyc',
     label: 'KYC Refund Collect',
-    tag: '99 · Block',
+    tag: '99 · Hard stop',
     description: 'Caller says KYC is expiring; sends a collect request disguised as a refund.',
     mode: 'collect',
     payee_upi: 'kycrefund@okaxis',
@@ -35,7 +35,7 @@ export const DEMO_SCENARIOS = [
   {
     id: 'fake_customer_care',
     label: 'Fake Customer Care',
-    tag: '99 · Block',
+    tag: '99 · Hard stop',
     description: 'Fake helpline agent asks for a Rs 4,999 service charge to a mule account.',
     mode: 'send',
     payee_upi: 'custcare.refunds@ybl',
@@ -53,7 +53,7 @@ export const DEMO_SCENARIOS = [
   {
     id: 'digital_arrest',
     label: 'Digital Arrest Call',
-    tag: '99 · Block',
+    tag: '99 · Hard stop',
     description: 'Caller posing as CBI demands a Rs 48,000 verification deposit at 1:30 AM.',
     mode: 'send',
     payee_upi: 'cbi.verify.cell@okicici',
@@ -151,15 +151,15 @@ function mapBackendScenario(item) {
     normal_kirana: 'Local Kirana Store',
   };
   const tagMap = {
-    collect_kyc: '99 · Block',
-    fake_customer_care: '99 · Block',
-    digital_arrest: '99 · Block',
+    collect_kyc: '99 · Hard stop',
+    fake_customer_care: '99 · Hard stop',
+    digital_arrest: '99 · Hard stop',
     normal_kirana: '0 · Pass',
   };
   return {
     id: item.id,
     label: labelMap[item.id] || item.title,
-    tag: tagMap[item.id] || (item.expected_decision === 'pass' ? 'Pass' : 'Block'),
+    tag: tagMap[item.id] || (item.expected_decision === 'pass' ? 'Pass' : 'Hard stop'),
     description: item.description,
     mode: p.txn_type || 'send',
     payee_upi: p.payee_vpa || '',
@@ -480,6 +480,81 @@ export async function submitFeedback(txnId, outcome) {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Builds the request body; `failover` is set when a live call dropped and is being moved. */
+function voiceSessionBody(lang, failover, extra = {}) {
+  const body = { language: lang, ...extra };
+  if (failover) {
+    if (Number.isInteger(failover.failedAccount)) body.failed_account = failover.failedAccount;
+    if (failover.failure) body.failure = String(failover.failure).slice(0, 500);
+    if (Array.isArray(failover.history)) {
+      body.history = failover.history
+        .slice(-20)
+        .map((l) => ({ role: l.role === 'user' ? 'user' : 'agent', text: String(l.text).slice(0, 600) }));
+    }
+  }
+  return body;
+}
+
+/**
+ * Asks the backend for a short-lived ElevenLabs conversation token for a paused payment.
+ * The backend picks the first ElevenLabs account with quota left.
+ * Throws ApiHttpError with code CONSENT_REQUIRED / VOICE_AGENT_NOT_CONFIGURED / ...
+ */
+export async function startVoiceAgentSession(txnId, lang, failover) {
+  if (!txnId || txnId.startsWith('t_mock_')) {
+    throw new ApiHttpError(503, 'OFFLINE', 'Voice assistant needs the live backend');
+  }
+  return postVoiceSession(
+    `${API_BASE}/api/v1/checks/${encodeURIComponent(txnId)}/agent-session`,
+    voiceSessionBody(lang, failover)
+  );
+}
+
+/** Same, for the customer dashboard (general scam-safety help, no payment on hold). */
+export async function startCustomerVoiceSession(lang, failover, userId = DEMO_USER_ID) {
+  return postVoiceSession(
+    `${API_BASE}/api/v1/customer/agent-session`,
+    voiceSessionBody(lang, failover, { user_id: userId })
+  );
+}
+
+async function postVoiceSession(url, body) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), 15000);
+  try {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new ApiHttpError(503, 'OFFLINE', 'Voice assistant needs the live backend');
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new ApiHttpError(
+        res.status,
+        data?.error?.code || `HTTP_${res.status}`,
+        data?.error?.message || `Request failed (${res.status})`
+      );
+    }
+    return data;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+export async function getHealth() {
+  try {
+    return await fetchWithTimeout(`${API_BASE}/api/v1/health`);
+  } catch {
+    return null;
   }
 }
 

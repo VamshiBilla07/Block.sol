@@ -7,3 +7,4 @@ pub mod health;
 pub mod metrics;
 pub mod payments;
 pub mod voice;
+pub mod voice_agent;

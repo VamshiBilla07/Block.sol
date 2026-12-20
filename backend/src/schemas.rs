@@ -418,6 +418,84 @@ pub struct HealthResponse {
     pub model_loaded: bool,
     pub llm_available: bool,
     pub demo_mode: bool,
+    /// ElevenLabs natural voice is configured for warnings.
+    pub elevenlabs_tts: bool,
+    /// The ElevenLabs live voice agent is configured.
+    pub voice_agent_available: bool,
+    /// ElevenLabs accounts configured, and how many are not resting after a quota error.
+    #[serde(default)]
+    pub elevenlabs_accounts: usize,
+    #[serde(default)]
+    pub elevenlabs_accounts_ready: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EraseResponse {
+    pub ok: bool,
+    pub deleted_rows: usize,
+}
+
+/// One line of the live call, sent back when the call moves to a backup account so the
+/// new agent can carry on where the last one stopped.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TranscriptLine {
+    /// `agent` or `user`.
+    pub role: String,
+    pub text: String,
+}
+
+pub const MAX_TRANSCRIPT_LINES: usize = 20;
+pub const MAX_TRANSCRIPT_LINE_CHARS: usize = 600;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AgentSessionRequest {
+    #[serde(default)]
+    pub language: Option<Language>,
+    /// Customer dashboard only; defaults to the demo customer.
+    #[serde(default)]
+    pub user_id: Option<String>,
+    /// Set when the previous call dropped: the account it ran on (from the earlier
+    /// response) and the error the browser saw. That account is skipped this time.
+    #[serde(default)]
+    pub failed_account: Option<usize>,
+    #[serde(default)]
+    pub failure: Option<String>,
+    /// The call so far, when reconnecting after a drop.
+    #[serde(default)]
+    pub history: Vec<TranscriptLine>,
+}
+
+impl Validate for AgentSessionRequest {
+    fn validate(&self) -> Result<(), String> {
+        if self.history.len() > MAX_TRANSCRIPT_LINES {
+            return Err(format!("history: at most {MAX_TRANSCRIPT_LINES} lines"));
+        }
+        if self.history.iter().any(|l| l.text.chars().count() > MAX_TRANSCRIPT_LINE_CHARS) {
+            return Err(format!("history: each line at most {MAX_TRANSCRIPT_LINE_CHARS} characters"));
+        }
+        if self.failure.as_deref().is_some_and(|f| f.chars().count() > 500) {
+            return Err("failure: at most 500 characters".to_string());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AgentSessionResponse {
+    /// Short-lived WebRTC token from ElevenLabs. The API key never reaches the browser.
+    pub conversation_token: String,
+    pub server_location: String,
+    pub language: Language,
+    pub first_message: String,
+    /// Whether the browser should send `first_message` as an override. Off unless every
+    /// agent copy allows it (ElevenLabs rejects disallowed overrides).
+    #[serde(default)]
+    pub override_first_message: bool,
+    /// Context for the agent prompt (no user id, no message text).
+    pub dynamic_variables: std::collections::BTreeMap<String, serde_json::Value>,
+    /// Which account (0-based) minted the token. Send it back as `failed_account` if the
+    /// call drops, so the next session uses a different account.
+    pub account: usize,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

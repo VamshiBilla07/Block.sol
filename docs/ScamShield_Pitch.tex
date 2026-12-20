@@ -13,6 +13,7 @@
 \definecolor{paytmNavy}{HTML}{002970}
 \definecolor{paytmCyan}{HTML}{00BAF2}
 \definecolor{slateText}{HTML}{334155}
+\definecolor{todoRed}{HTML}{B91C1C}
 
 \hypersetup{
   colorlinks=true,
@@ -24,55 +25,141 @@
 \titlespacing*{\section}{0pt}{10pt}{6pt}
 \setlist[itemize]{nosep, leftmargin=1.4em}
 
+% Numbers the team must source before submitting. Remove this macro once filled in.
+\newcommand{\fillin}[1]{\textcolor{todoRed}{\textbf{[FILL IN: #1]}}}
+
 \begin{document}
 
 \begin{center}
   {\LARGE\bfseries\color{paytmNavy} ScamShield: Real-Time UPI Social-Engineering Defense}\\[4pt]
-  {\small\color{slateText} Hackathon Pitch Deck / Submission Brief \quad|\quad Concept Prototype (Not Affiliated with Paytm)}\\[4pt]
+  {\small\color{slateText} Case study and prototype brief \quad|\quad Theme 7: Trust as a product feature \quad|\quad Concept prototype, not affiliated with Paytm}\\[4pt]
   {\small
     \textbf{Live App:} \href{https://paytm-scamshield.vercel.app}{paytm-scamshield.vercel.app} \quad|\quad
     \textbf{GitHub:} \href{https://github.com/VamshiBilla07/Block.sol}{github.com/VamshiBilla07/Block.sol}
   }
 \end{center}
 
-\section{The Problem}
-UPI transfers settle irreversibly in seconds. Modern scams---\textbf{Digital Arrest} impersonation, \textbf{OLX QR / Collect} traps, and \textbf{KYC urgency} calls---do not exploit technical vulnerabilities; they exploit human panic in real time while the victim is on an active phone call or screen-sharing session. Once the PIN is entered, recovery is slow and unlikely.
+\section{Customer and problem}
+UPI transfers settle in seconds and cannot be recalled. Today's scams, such as \textbf{digital arrest} impersonation,
+fake \textbf{customer care}, and \textbf{collect requests} disguised as refunds, do not break any system. They
+exploit panic while the victim is on a call with the scammer. Once the PIN is entered, recovery is slow and rare.
 
-\section{Our Solution: ScamShield}
-ScamShield intercepts risky UPI transactions \textbf{before money leaves the account} by combining device/behavioral context, an ML + rules risk engine, a forced 30-second cool-off timer, and local-language voice warnings.
+\textbf{Who:} UPI users being coached on a live call, often older or first-time digital users who are more comfortable in
+Hindi or Marathi than English.\\
+\textbf{Evidence:} \fillin{latest I4C / NCRP figure for reported cyber-financial fraud complaints and losses, with source and year}.
 
+\section{Solution}
+ScamShield sits in the Paytm UPI flow \textbf{before the PIN screen} and pauses risky payments:
 \begin{itemize}
-  \item \textbf{Context Collector (Opt-in):} Captures active call / screen-share state, local hour, and entry cadence alongside transaction mode (\texttt{send} vs.\ \texttt{collect}), payee VPA, and amount.
-  \item \textbf{7-Signal Hybrid Scorer (0--100):} Evaluates active call state, collect-request direction, amount anomaly, payee/intent reputation, time-of-day risk, mule graph fan-in, and keystroke cadence.
-  \item \textbf{Three-Tier Decision Bands:}
-    \texttt{< 40} $\rightarrow$ \textbf{Pass} (instant verification);
-    \texttt{40--70} $\rightarrow$ \textbf{Warn} (warning modal);
-    \texttt{> 70} $\rightarrow$ \textbf{Block / Hard Stop} (30s cool-off + voice alert).
-  \item \textbf{Multilingual Voice + Cool-Off Modal:} Speaks warnings in \textbf{English, Hindi (\texttt{hi-IN}), and Marathi (\texttt{mr-IN})} with Replay/Mute controls, a 30-second countdown, \textbf{Call family}, and \textbf{Cancel \& stay safe}.
-  \item \textbf{1930 Complaint Tracker:} Generates an AI-drafted complaint and 5-step mock 1930 Cybercrime Portal timeline prefilled from the blocked transaction.
+  \item \textbf{ML risk model (core):} a gradient-boosted tree model scores 8 behavioural signals: new payee, collect request,
+    amount versus the user's normal spend, reports against the payee, mule-account flag, active call, odd hour,
+    and confirmation speed. Exact Shapley values explain each score.
+  \item \textbf{LLM scam-text reader:} reads the UPI note and any SMS or WhatsApp message the user shares, and writes the
+    warning in the user's language. Rules can only \emph{raise} a score, never lower it.
+  \item \textbf{Three bands:} $<40$ pass; $40$--$70$ warn; $>70$ \textbf{hard stop with a 30-second cool-off}.
+    ScamShield never fully blocks a payment: the user always makes the final decision.
+  \item \textbf{Voice in English, Hindi and Marathi:} natural ElevenLabs voice warnings, with gTTS and the browser's own
+    voice as fallbacks.
+  \item \textbf{``Talk to ScamShield'':} a live ElevenLabs voice agent that already knows why the payment was paused,
+    calms the user, explains the red flags, and never asks for a PIN or OTP.
+  \item \textbf{1930 complaint draft:} if money is lost, an AI-drafted complaint the user files on 1930 /
+    cybercrime.gov.in themselves. We never file on their behalf.
 \end{itemize}
+\textbf{AI is the product:} without the model and the LLM, nothing is scored, explained or voiced. Rules are only guardrails.
 
-\section{Demo Scenarios Included}
+\section{Prototype: demo scenarios (live backend output)}
 \begin{tabularx}{\textwidth}{@{}l l l X@{}}
 \toprule
-\textbf{Scenario} & \textbf{Mode} & \textbf{Band} & \textbf{Key Trigger Signals} \\
+\textbf{Scenario} & \textbf{Mode} & \textbf{Result} & \textbf{Top reasons} \\
 \midrule
-Digital Arrest Call & Send (INR~48,500) & Block (88) & Unknown active call, high amount anomaly, CBI impersonation VPA \\
-OLX QR Collect Trap & Collect (INR~12,000) & Block (97) & Incoming collect request, active screen share, mule VPA \\
-KYC Update Urgency & Send (INR~4,999) & Warn (58) & Unknown active call, KYC reactivation keyword \\
-Local Kirana Store & Send (INR~185) & Pass (12) & Verified merchant, no active call, normal amount \\
+KYC ``refund'' collect & Collect (INR 4,999) & Hard stop (99) & Scam text, collect request, rushed, on a call \\
+Fake customer care & Send (INR 4,999) & Hard stop (99) & Scam text, payee reported, mule account, rushed \\
+Digital arrest call & Send (INR 48,000) & Hard stop (99) & Scam text, payee reported, mule account, high amount \\
+Local kirana store & Send (INR 230) & Pass (0) & Known payee, normal amount, no call \\
 \bottomrule
 \end{tabularx}
 
-\section{Tech Stack \& Architecture}
+\medskip
+\textbf{Model benchmark} (ML model only, held-out set of 4,000 \emph{synthetic} transactions): ROC AUC 0.981,
+catch rate 90.7\%, false-positive rate 3.5\%, precision 82.4\%. At the hard-stop band: 85.2\% caught at a 0.97\%
+false hard-stop rate. Real-world performance must be measured in the pilot.
+
+\textbf{Stack:} React 19 PWA; pure Rust backend (axum, SQLite, Rust GBDT and Shapley engine); LLM chain
+(Groq, OpenRouter, Vercel AI Gateway, Anthropic) with an offline keyword fallback; ElevenLabs TTS and voice agent.
+
+\section{Market and size of prize}
 \begin{itemize}
-  \item \textbf{Frontend:} React 19, TypeScript, installable Mobile PWA (\texttt{manifest.webmanifest}, \texttt{sw.js}), Web Speech API (\texttt{speechSynthesis}), responsive Paytm-inspired UI with mobile bottom navigation.
-  \item \textbf{Backend:} Python FastAPI (\texttt{/api/v1/*}), \texttt{scikit-learn} classifier (\texttt{model.joblib}), SQLite persistence, and cached TTS audio.
-  \item \textbf{Deployment:} Unified full-stack deployment on Vercel (React static bundle + Python Serverless Function at \texttt{api/index.py}) with automatic local fallback if offline.
-  \item \textbf{Model Benchmark (4,000 test txns):} 90.0\% catch rate, 2.62\% false-positive rate, 85.9\% precision.
+  \item \textbf{Target segment:} Paytm UPI users who pay new payees, plus all users when a payment is made during a call.
+    Start with Hindi and Marathi speakers aged 45+.
+  \item \textbf{Addressable market:} \fillin{Paytm monthly UPI users and share making payments to new payees, with source}.
+  \item \textbf{Realistic capture in 12--24 months:} ScamShield on by default for \fillin{x\%} of Paytm UPI users,
+    covering \fillin{y} payments to new payees a month.
 \end{itemize}
 
-\section{Privacy \& DPDP Act Alignment}
-On first launch, ScamShield presents an explicit DPDP Act consent prompt (\textit{``Allow call-state and device signals?''}). In this hackathon prototype, OS call/screen-share signals and 1930 portal filings are simulated; production deployment uses opt-in OS telephony APIs with user consent.
+\section{Why Paytm (right to win)}
+\begin{itemize}
+  \item \textbf{Distribution:} the check runs inside an app people already use to pay. No new app to install.
+  \item \textbf{Merchant network:} known merchant QR codes give a ``verified merchant'' list, which cuts false alarms on everyday payments.
+  \item \textbf{Payments data:} seeing many first-time payers send money to one account within hours (mule fan-in) is only
+    possible for a large payments app.
+  \item \textbf{Brand and partners:} a visible safety feature builds trust, and partner banks benefit from fewer fraud disputes.
+\end{itemize}
+
+\section{Regulatory and partner route}
+\begin{itemize}
+  \item \textbf{Where it runs:} inside the Paytm app at the UPI app (TPAP) layer, before the user enters their UPI PIN,
+    through Paytm's existing partner PSP banks. It does not hold funds, settle money or change UPI processing,
+    so \textbf{no new licence is needed}.
+  \item \textbf{NPCI:} ScamShield never declines a transaction. It adds a warning and a cool-off, and the user decides.
+  \item \textbf{RBI:} supports the partner banks' fraud-risk-management work with early warnings and better complaint
+    evidence. Every decision is logged with its reasons for audit.
+  \item \textbf{What would need to change:} sharing mule-account flags with banks or the 1930 helpline needs a data-sharing
+    agreement through the partner PSP banks. Until then, flags stay inside ScamShield and only raise a warning.
+  \item \textbf{Complaints:} drafts only. The user files on 1930 / cybercrime.gov.in; nothing is auto-filed.
+  \item \textbf{Not applicable:} IRDAI, SEBI, wallets and cross-border payments. Scam-loss insurance via an
+    IRDAI-licensed insurer is a possible later add-on and would need an insurer partner.
+\end{itemize}
+
+\section{Privacy and the DPDP Act}
+\begin{itemize}
+  \item \textbf{Consent is enforced in code:} without consent, message text is read only on our server and never sent to
+    an LLM. AI complaint drafting and the voice assistant are off. The ML model still protects the user.
+  \item \textbf{Minimisation:} the voice agent gets the risk context only: no user id, UPI note or message. Calls are not recorded.
+  \item \textbf{Retention:} free text on passed payments is removed after 30 days; all records are deleted after 180 days.
+  \item \textbf{Rights:} withdrawing consent deletes stored messages at once; one endpoint erases all of a user's data.
+  \item \textbf{Processors named in the consent notice} (LLM providers, ElevenLabs). ElevenLabs India data residency is
+    supported by configuration.
+  \item \textbf{Prototype limits, stated openly:} call state is simulated (production would use Android's phone-state
+    permission with consent); there is no login yet (production would use the Paytm session).
+\end{itemize}
+
+\section{Business case}
+\begin{itemize}
+  \item \textbf{Value:} lower fraud losses and dispute handling for partner banks and Paytm support; higher trust and
+    retention among users who might otherwise avoid UPI.
+  \item \textbf{Cost:} the ML model runs on Paytm's servers in milliseconds. The LLM is called only when there is text or
+    the model is unsure (score 40--70), and warnings are cached, so the per-check cost stays low.
+    \fillin{estimated cost per 1,000 checks}.
+  \item \textbf{Upside:} a trust feature for marketing, and a possible scam-protection add-on with an insurer partner.
+\end{itemize}
+
+\section{Key risks and mitigations}
+\begin{itemize}
+  \item \textbf{False alarms annoy users} $\rightarrow$ hard stop only above 70; verified merchants and repeat payees score low; we track the false hard-stop rate.
+  \item \textbf{Scammers coach victims past the warning} $\rightarrow$ cool-off, voice in the user's language, ``call family'', and a live assistant.
+  \item \textbf{Wrong mule flags harm innocent payees} $\rightarrow$ 3 distinct reporters in 30 days are needed, the flag only raises a warning, and production adds human review and appeal.
+  \item \textbf{LLM outage} $\rightarrow$ cache plus on-server keyword fallback; the ML model works offline.
+  \item \textbf{Privacy} $\rightarrow$ consent-gated processing, minimisation, retention and erasure (section above).
+\end{itemize}
+
+\section{Smallest test: 45-day pilot}
+\begin{itemize}
+  \item \textbf{Who:} \fillin{N, e.g.\ 50,000} opt-in Paytm UPI users aged 45+ in Maharashtra, split at random:
+    half get ScamShield, half form a control group (scored silently, no warning shown).
+  \item \textbf{One metric:} the \textbf{share of later-confirmed scam payment attempts that were cancelled} after a
+    ScamShield warning, with the false hard-stop rate on genuine payments as a guardrail.
+  \item \textbf{Proves it:} at least 50\% of confirmed scam attempts cancelled, with false hard stops below 1\% of genuine payments.
+  \item \textbf{Kills it:} fewer than 25\% cancelled, or false hard stops above 2\%.
+\end{itemize}
 
 \end{document}

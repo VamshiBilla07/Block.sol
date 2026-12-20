@@ -141,14 +141,26 @@ pub async fn check_payment(
     let mut final_score = model_score as f64;
     let mut model_share = 1.0;
 
+    // DPDP: free text (UPI note, forwarded SMS/WhatsApp, payee name) goes to an external
+    // LLM provider only if the user consented. Without consent it is read on our server
+    // by the keyword reader / local cache and never leaves it.
+    let consent = db::user_consent(&cfg.db_path, &req.user_id);
+
     if has_text || (model_score >= LLM_BAND.0 && model_score <= LLM_BAND.1) {
-        let verdict = llm
-            .classify_text(
+        let verdict = if consent {
+            llm.classify_text(
                 req.note.as_deref(),
                 req.shared_message.as_deref(),
                 req.payee_name.as_deref(),
             )
-            .await;
+            .await
+        } else {
+            llm.classify_text_local(
+                req.note.as_deref(),
+                req.shared_message.as_deref(),
+                req.payee_name.as_deref(),
+            )
+        };
         let text_score = if verdict.is_scam_text {
             verdict.confidence * 100.0
         } else {
@@ -239,15 +251,6 @@ pub async fn check_payment(
     // 5. Log check (shared_message stored only with user's DPDP consent)
     let conn = db::connect(&cfg.db_path)
         .map_err(|e| ApiError::internal(format!("Database connect error: {e}")))?;
-
-    let consent: bool = conn
-        .query_row(
-            "SELECT consent FROM users WHERE user_id = ?1",
-            rusqlite::params![req.user_id],
-            |r| r.get::<_, i64>(0),
-        )
-        .map(|v| v != 0)
-        .unwrap_or(false);
 
     let stored_message = if consent {
         req.shared_message.clone()

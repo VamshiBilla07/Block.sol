@@ -9,5 +9,9 @@ pub async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
         model_loaded: state.model.is_loaded(),
         llm_available: state.llm.is_available(),
         demo_mode: state.config.demo_mode,
+        elevenlabs_tts: state.tts.elevenlabs_enabled(),
+        voice_agent_available: state.elevenlabs.has_agent(),
+        elevenlabs_accounts: state.elevenlabs.len(),
+        elevenlabs_accounts_ready: state.elevenlabs.ready_count(),
     })
 }

@@ -21,7 +21,11 @@ await esbuild.build({
   sourcemap: false,
   format: 'esm',
   jsx: 'automatic',
-  outfile: 'dist/assets/index.js',
+  // Code-split so heavy optional features (the ElevenLabs voice SDK) load on demand.
+  splitting: true,
+  outdir: 'dist/assets',
+  entryNames: 'index',
+  chunkNames: 'chunk-[hash]',
   external: ['/cotton.svg', '/felt.svg'],
   define: {
     'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL ?? ''),

@@ -32,6 +32,10 @@ path = "src/bin/eval_text_classifier.rs"
 name = "train_ml"
 path = "src/bin/train_ml.rs"
 
+[[bin]]
+name = "create_voice_agent"
+path = "src/bin/create_voice_agent.rs"
+
 [dependencies]
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }

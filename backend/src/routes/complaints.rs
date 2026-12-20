@@ -118,10 +118,16 @@ pub async fn create_complaint(
         when_text: &when_text,
     };
 
-    let draft_text = state
-        .llm
-        .draft_complaint(&txn_info, &local_time, &req.victim_statement, req.language)
-        .await;
+    // DPDP: the victim's statement goes to an external LLM only with consent;
+    // otherwise the complaint is drafted from the on-server template.
+    let draft_text = if db::user_consent(&state.config.db_path, &user_id) {
+        state
+            .llm
+            .draft_complaint(&txn_info, &local_time, &req.victim_statement, req.language)
+            .await
+    } else {
+        templates::fallback_complaint(&txn_info, &req.victim_statement, req.language)
+    };
 
     let report_count = mule::report_count(&state.config.db_path, &payee_vpa).unwrap_or(0);
     let evidence = Evidence {

@@ -9,7 +9,7 @@ use crate::db;
 use crate::engine::templates;
 use crate::errors::{ApiError, AppJson};
 use crate::schemas::{
-    ConsentRequest, Decision, FeedbackOutcome, Language, LocalizeWarningResponse, OkResponse,
+    ConsentRequest, Decision, EraseResponse, FeedbackOutcome, Language, LocalizeWarningResponse, OkResponse,
     Reason, RecentDecisionItem, RecentDecisionList, ScamType, TxnType, UserAction, Warning,
 };
 use crate::timeutil::now_iso;
@@ -226,9 +226,13 @@ pub async fn set_consent(
     .map_err(|e| ApiError::internal(format!("Upsert consent error: {e}")))?;
 
     // Per PRIVACY.md: when the user withdraws consent, stored shared_message values are deleted.
+    // The LLM verdict's red flags may quote a few words of the message, so they go too.
     if !req.consent {
         tx.execute(
-            "UPDATE checks SET shared_message = NULL WHERE user_id = ?1",
+            "UPDATE checks SET shared_message = NULL,
+                 llm_json = CASE WHEN llm_json IS NULL THEN NULL
+                                 ELSE json_set(llm_json, '$.red_flags', json('[]')) END
+             WHERE user_id = ?1",
             rusqlite::params![req.user_id],
         )
         .map_err(|e| ApiError::internal(format!("Clear shared_message error: {e}")))?;
@@ -238,4 +242,18 @@ pub async fn set_consent(
         .map_err(|e| ApiError::internal(format!("Commit error: {e}")))?;
 
     Ok(Json(OkResponse::default()))
+}
+
+/// DPDP right to erasure: `DELETE /api/v1/users/{user_id}/data`.
+pub async fn erase_user_data(
+    State(state): State<AppState>,
+    Path(user_id): Path<String>,
+) -> Result<Json<EraseResponse>, ApiError> {
+    let user_id = user_id.trim().to_string();
+    if user_id.is_empty() || user_id.len() > 64 {
+        return Err(ApiError::validation("user_id must be 1-64 characters"));
+    }
+    let deleted = db::erase_user_data(&state.config.db_path, &user_id)
+        .map_err(|e| ApiError::internal(format!("Erase error: {e}")))?;
+    Ok(Json(EraseResponse { ok: true, deleted_rows: deleted }))
 }

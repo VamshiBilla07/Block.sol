@@ -33,6 +33,7 @@ import {
   type DashboardTxn,
 } from '../lib/dashboards';
 import { submitFeedback } from '../lib/api.js';
+import { VoiceAssistant } from './VoiceAssistant';
 
 import { EXTENDED_STRINGS } from '../lib/i18nExtended';
 import type { VoiceLang } from '../types/scamshield';
@@ -42,6 +43,10 @@ interface CustomerDashboardProps {
   dpdpAllowed: boolean;
   onToggleDpdp: (allowed: boolean) => void;
   onOpenComplaintForTxn?: (txnId: string) => void;
+  /** Backend reports an ElevenLabs voice agent; shows "Talk to ScamShield" in Support. */
+  voiceAgentAvailable?: boolean;
+  /** Signed-in customer; the backend falls back to the demo customer. */
+  userId?: string;
 }
 
 type TxnFilter = 'ALL' | 'PASS' | 'WARN' | 'BLOCK';
@@ -52,6 +57,8 @@ export function CustomerDashboard({
   dpdpAllowed,
   onToggleDpdp,
   onOpenComplaintForTxn,
+  voiceAgentAvailable = false,
+  userId,
 }: CustomerDashboardProps) {
   const cd = EXTENDED_STRINGS[lang].customer;
   const [section, setSection] = useState<CustomerSection>('payments');
@@ -857,6 +864,20 @@ export function CustomerDashboard({
 
           {/* SECTION 3: CUSTOMER SUPPORT -> FLAGGED MSGS & SPAMS + HUMAN LIVE SUPPORT */}
           {section === 'support' && (
+            <>
+            {voiceAgentAvailable && (
+              <div className="md-card md-voice-card">
+                {!dpdpAllowed && (
+                  <p className="md-voice-card__consent">
+                    The voice assistant sends your voice to ElevenLabs, so it needs AI processing consent.{' '}
+                    <button type="button" className="md-link-btn" onClick={() => onToggleDpdp(true)}>
+                      Allow AI processing
+                    </button>
+                  </p>
+                )}
+                <VoiceAssistant lang={lang} userId={userId} />
+              </div>
+            )}
             <div className="md-two-col">
               <div className="md-card">
                 <div className="md-card__head">
@@ -1028,6 +1049,7 @@ export function CustomerDashboard({
                 </form>
               </div>
             </div>
+            </>
           )}
 
           {/* SECTION 4: RBI, NPCI & DPDP REGULATORY CONTROLS */}

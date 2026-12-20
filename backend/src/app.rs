@@ -12,6 +12,7 @@ use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::config::Config;
+use crate::engine::elevenlabs_pool::ElevenLabsPool;
 use crate::engine::llm::LlmClient;
 use crate::engine::model::ModelEngine;
 use crate::engine::tts::TtsClient;
@@ -24,6 +25,8 @@ pub struct AppState {
     pub model: Arc<ModelEngine>,
     pub llm: Arc<LlmClient>,
     pub tts: Arc<TtsClient>,
+    /// ElevenLabs accounts shared by voice warnings and the voice assistant.
+    pub elevenlabs: Arc<ElevenLabsPool>,
 }
 
 impl AppState {
@@ -35,12 +38,15 @@ impl AppState {
         let _ = fs::create_dir_all(&cfg.audio_dir);
         let model = ModelEngine::from_artifacts(&cfg.artifacts_dir);
         let llm = custom_llm.unwrap_or_else(|| LlmClient::from_config(&cfg));
-        let tts = TtsClient::new(cfg.audio_dir.clone(), cfg.tts_enabled, cfg.tts_timeout_s);
+        let elevenlabs = Arc::new(ElevenLabsPool::new(&cfg.elevenlabs));
+        let tts = TtsClient::new(cfg.audio_dir.clone(), cfg.tts_enabled, cfg.tts_timeout_s)
+            .with_elevenlabs_pool(&cfg.elevenlabs, Arc::clone(&elevenlabs));
         Self {
             config: Arc::new(cfg),
             model: Arc::new(model),
             llm: Arc::new(llm),
             tts: Arc::new(tts),
+            elevenlabs,
         }
     }
 }
@@ -141,7 +147,15 @@ pub fn build_router(state: AppState) -> Router {
             "/checks/{txn_id}/warning",
             get(routes::checks::localize_warning),
         )
+        .route(
+            "/checks/{txn_id}/agent-session",
+            post(routes::voice_agent::start_agent_session),
+        )
         .route("/consent", post(routes::checks::set_consent))
+        .route(
+            "/customer/agent-session",
+            post(routes::voice_agent::start_customer_agent_session),
+        )
         .route("/customer/overview", get(routes::dashboards::customer_overview))
         .route("/customer/accounts", post(routes::dashboards::link_account))
         .route(
@@ -184,6 +198,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/admin/tickets/{ticket_id}/status",
             post(routes::dashboards::update_ticket_status),
+        )
+        .route(
+            "/users/{user_id}/data",
+            axum::routing::delete(routes::checks::erase_user_data),
         )
         .fallback(api_not_found)
         .method_not_allowed_fallback(api_method_not_allowed);

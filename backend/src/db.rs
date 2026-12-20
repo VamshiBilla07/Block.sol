@@ -211,6 +211,80 @@ pub fn init_db(db_path: &Path) -> SqlResult<()> {
     Ok(())
 }
 
+/// DPDP consent flag for a user (false when the user is unknown).
+pub fn user_consent(db_path: &Path, user_id: &str) -> bool {
+    connect(db_path)
+        .and_then(|conn| {
+            conn.query_row(
+                "SELECT consent FROM users WHERE user_id = ?1",
+                rusqlite::params![user_id],
+                |r| r.get::<_, i64>(0),
+            )
+        })
+        .map(|v| v != 0)
+        .unwrap_or(false)
+}
+
+/// Retention, as stated in PRIVACY.md:
+/// - checks that passed: free text (note, shared message, LLM verdict) removed after 30 days;
+/// - everything else (checks, actions, feedback, complaints) deleted after 180 days.
+///
+/// Reports against payees are kept for the mule detector's 30-day window, then deleted too.
+/// Returns the number of rows changed.
+pub const PASS_TEXT_RETENTION_DAYS: i64 = 30;
+pub const RECORD_RETENTION_DAYS: i64 = 180;
+
+pub fn apply_retention(db_path: &Path) -> SqlResult<usize> {
+    let now = now_ist();
+    let fmt = |days: i64| {
+        (now - ChronoDuration::days(days)).to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
+    };
+    let text_cutoff = fmt(PASS_TEXT_RETENTION_DAYS);
+    let record_cutoff = fmt(RECORD_RETENTION_DAYS);
+
+    let mut conn = connect(db_path)?;
+    let tx = conn.transaction()?;
+    let mut changed = tx.execute(
+        "UPDATE checks SET note = NULL, shared_message = NULL, llm_json = NULL
+         WHERE decision = 'pass' AND created_at < ?1
+           AND (note IS NOT NULL OR shared_message IS NOT NULL OR llm_json IS NOT NULL)",
+        rusqlite::params![text_cutoff],
+    )?;
+    for sql in [
+        "DELETE FROM actions WHERE txn_id IN (SELECT txn_id FROM checks WHERE created_at < ?1)",
+        "DELETE FROM feedback WHERE txn_id IN (SELECT txn_id FROM checks WHERE created_at < ?1)",
+        "DELETE FROM complaints WHERE created_at < ?1",
+        "DELETE FROM checks WHERE created_at < ?1
+           AND txn_id NOT IN (SELECT txn_id FROM complaints)",
+        "DELETE FROM reports WHERE ts < ?1",
+    ] {
+        changed += tx.execute(sql, rusqlite::params![record_cutoff])?;
+    }
+    tx.commit()?;
+    Ok(changed)
+}
+
+/// DPDP right to erasure: deletes everything stored about one user.
+/// Returns the number of rows deleted.
+pub fn erase_user_data(db_path: &Path, user_id: &str) -> SqlResult<usize> {
+    let mut conn = connect(db_path)?;
+    let tx = conn.transaction()?;
+    let mut deleted = 0;
+    for sql in [
+        "DELETE FROM actions WHERE txn_id IN (SELECT txn_id FROM checks WHERE user_id = ?1)",
+        "DELETE FROM feedback WHERE txn_id IN (SELECT txn_id FROM checks WHERE user_id = ?1)",
+        "DELETE FROM complaints WHERE user_id = ?1",
+        "DELETE FROM reports WHERE reporter_id = ?1",
+        "DELETE FROM checks WHERE user_id = ?1",
+        "DELETE FROM payment_history WHERE user_id = ?1",
+        "DELETE FROM users WHERE user_id = ?1",
+    ] {
+        deleted += tx.execute(sql, rusqlite::params![user_id])?;
+    }
+    tx.commit()?;
+    Ok(deleted)
+}
+
 /// Ensures demo users/history/mules exist when the database is brand new (empty),
 /// without wiping existing records on restart.
 pub fn ensure_seeded_if_empty(db_path: &Path) -> SqlResult<()> {
