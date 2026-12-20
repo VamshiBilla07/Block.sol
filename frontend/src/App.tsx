@@ -21,6 +21,7 @@ import { CustomerDashboard } from './components/CustomerDashboard';
 import { LoginPortal } from './components/LoginPortal';
 import { MetricsDashboard } from './components/MetricsDashboard';
 import { ScamShieldModal } from './components/ScamShieldModal';
+import { VoiceChatWidget } from './components/VoiceChatWidget';
 import './dashboards.css';
 import type { AuthSession } from './lib/dashboards';
 import {
@@ -1184,6 +1185,16 @@ export function App() {
           <span>Rust API: POST /api/v1/check-payment · POST /api/v1/complaints · GET /api/v1/metrics</span>
         </div>
       </footer>
+
+      {voiceAgentAvailable && !showModal && consentDecision !== 'pending' && (
+        <VoiceChatWidget
+          lang={lang}
+          consent={consentDecision === 'allowed'}
+          onAllowConsent={() => handleConsent('allowed')}
+          userId={session?.role === 'CUSTOMER' ? session.user_id : undefined}
+          customerName={session?.role === 'CUSTOMER' ? session.customer_name : undefined}
+        />
+      )}
 
       {showModal && lastResult && (
         <ScamShieldModal

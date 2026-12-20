@@ -165,9 +165,19 @@ interface VoiceAssistantProps {
   lang: VoiceLang;
   /** Called when the live call starts, so the page can stop its own warning audio. */
   onCallStart?: () => void;
+  /** Start the call immediately on mount (floating Voice chat button). */
+  autoStart?: boolean;
 }
 
-export function VoiceAssistant({ txnId, userId, consent, customerName, lang, onCallStart }: VoiceAssistantProps) {
+export function VoiceAssistant({
+  txnId,
+  userId,
+  consent,
+  customerName,
+  lang,
+  onCallStart,
+  autoStart = false,
+}: VoiceAssistantProps) {
   const t: Strings = txnId ? STRINGS[lang] : { ...STRINGS[lang], ...DASHBOARD_STRINGS[lang] };
   const [phase, setPhase] = useState<Phase>('idle');
   const [agentSpeaking, setAgentSpeaking] = useState(false);
@@ -350,6 +360,16 @@ export function VoiceAssistant({ txnId, userId, consent, customerName, lang, onC
     convRef.current?.setMicMuted?.(next);
     setMicMuted(next);
   };
+
+  // Floating "Voice chat" button: the call starts as soon as the panel opens.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStarted.current) {
+      autoStarted.current = true;
+      void start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   const live = phase === 'live';
 

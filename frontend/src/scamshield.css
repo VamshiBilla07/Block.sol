@@ -1045,3 +1045,120 @@
   font-weight: 600;
   color: var(--color-error);
 }
+
+/* Floating "Voice chat" pill + panel (VoiceChatWidget) */
+.vchat {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.vchat > * {
+  pointer-events: auto;
+}
+.vchat__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 26px 8px 8px;
+  border: 1px solid rgba(0, 41, 112, 0.08);
+  border-radius: 999px;
+  background: #fbfcfd;
+  color: #14213d;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 500;
+  box-shadow: 0 10px 30px rgba(14, 27, 61, 0.18), 0 2px 6px rgba(14, 27, 61, 0.08);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.vchat__pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(14, 27, 61, 0.22), 0 2px 6px rgba(14, 27, 61, 0.08);
+}
+.vchat__pill:focus-visible {
+  outline: 3px solid #00baf2;
+  outline-offset: 3px;
+}
+.vchat__orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), transparent 38%),
+    conic-gradient(from 200deg, #00baf2, #1d4fd8, #0e7c86, #e8c547, #00baf2);
+  box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.18);
+  animation: vchat-spin 8s linear infinite;
+}
+.vchat__pill.is-open .vchat__orb {
+  animation-duration: 2.5s;
+}
+@keyframes vchat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vchat__orb,
+  .vchat__pill.is-open .vchat__orb {
+    animation: none;
+  }
+}
+.vchat__panel {
+  position: relative;
+  width: 100%;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fbfcfd;
+  border: 1px solid rgba(0, 41, 112, 0.1);
+  box-shadow: 0 18px 44px rgba(14, 27, 61, 0.24);
+}
+.vchat__panel .voice-assist {
+  margin: 0;
+  padding-right: 28px;
+}
+.vchat__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 41, 112, 0.06);
+  color: #14213d;
+  cursor: pointer;
+}
+.vchat__consent p {
+  margin: 0 28px 12px 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+/* Sit above the mobile bottom tab bar (shown below 48rem, about 118px tall). */
+@media (max-width: 48rem) {
+  .vchat {
+    bottom: calc(130px + env(safe-area-inset-bottom));
+  }
+  .vchat__pill {
+    font-size: 1rem;
+    padding-right: 20px;
+  }
+  .vchat__orb {
+    width: 38px;
+    height: 38px;
+  }
+  .vchat__panel {
+    max-height: min(55vh, 460px);
+  }
+}
