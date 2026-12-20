@@ -91,6 +91,9 @@ impl Config {
         let mut cors_origins = vec![
             "http://localhost:5173".to_string(),
             "http://127.0.0.1:5173".to_string(),
+            "http://localhost:5174".to_string(),
+            "http://127.0.0.1:5174".to_string(),
+            "https://*.vercel.app".to_string(),
         ];
         if let Some(extra) = non_empty_env("CORS_ORIGINS") {
             for origin in extra.split(',').map(|o| o.trim().to_string()).filter(|o| !o.is_empty()) {

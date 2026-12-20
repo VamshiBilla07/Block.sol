@@ -1,7 +1,9 @@
 pub mod checks;
 pub mod complaints;
+pub mod dashboards;
 pub mod demo;
 pub mod feedback;
 pub mod health;
 pub mod metrics;
 pub mod payments;
+pub mod voice;

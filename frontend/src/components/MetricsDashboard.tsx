@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { RefreshCw, RotateCcw } from 'lucide-react';
-import type { DecisionLogItem, MetricsResponse } from '../types/scamshield';
+import { EXTENDED_STRINGS } from '../lib/i18nExtended';
+import type { DecisionLogItem, MetricsResponse, VoiceLang } from '../types/scamshield';
 
 interface MetricsDashboardProps {
+  lang?: VoiceLang;
   metrics: MetricsResponse;
   onRefresh: () => Promise<void>;
   onReset: () => void;
@@ -11,6 +13,7 @@ interface MetricsDashboardProps {
 }
 
 export function MetricsDashboard({
+  lang = 'en',
   metrics,
   onRefresh,
   onReset,
@@ -18,6 +21,7 @@ export function MetricsDashboard({
   onFeedbackRow,
 }: MetricsDashboardProps) {
   const [loading, setLoading] = useState(false);
+  const m = EXTENDED_STRINGS[lang].metrics;
 
   const handleRefresh = async () => {
     setLoading(true);
@@ -42,7 +46,7 @@ export function MetricsDashboard({
       >
         <div>
           <h2 className="section-title" style={{ marginBottom: '2px' }}>
-            ScamShield telemetry &amp; metrics
+            {m.title}
           </h2>
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
             {metrics.dataset_label}
@@ -51,34 +55,34 @@ export function MetricsDashboard({
         <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn--card" onClick={handleRefresh} disabled={loading}>
             <RefreshCw size={15} />
-            {loading ? 'Refreshing...' : 'Refresh metrics'}
+            {loading ? m.refreshing : m.refresh}
           </button>
           <button type="button" className="btn btn--card" onClick={onReset}>
             <RotateCcw size={15} />
-            Reset local state
+            {m.reset}
           </button>
         </div>
       </div>
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-card__label">Scam catch rate (ML test)</div>
+          <div className="kpi-card__label">{m.catchRate}</div>
           <div className="kpi-card__value">{metrics.scam_catch_rate_pct.toFixed(1)}%</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-card__label">False-positive rate (ML test)</div>
+          <div className="kpi-card__label">{m.falsePositive}</div>
           <div className="kpi-card__value">{metrics.false_positive_rate_pct.toFixed(1)}%</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-card__label">
-            Live checks ({metrics.live?.cancelled_after_warning ?? 0} stopped · {metrics.live?.mule_accounts_flagged ?? 0} mules)
-          </div>
-          <div className="kpi-card__value" style={{ fontSize: 'var(--text-xl)' }}>
-            {metrics.live?.total_checks ?? metrics.recent_decisions.length} checks · {metrics.live?.avg_latency_ms ?? 0}ms
+          <div className="kpi-card__label">{m.withVsWithout}</div>
+          <div className="kpi-card__value" style={{ fontSize: 'var(--text-lg)' }}>
+            {metrics.with_shield_per_1k} vs {metrics.without_shield_per_1k} / 1k
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-card__label">Amount protected ({metrics.scams_caught} flagged)</div>
+          <div className="kpi-card__label">
+            {m.amountProtected} ({metrics.scams_caught} {m.caughtLabel})
+          </div>
           <div className="kpi-card__value">
             ₹{metrics.amount_protected_inr.toLocaleString('en-IN')}
           </div>
@@ -86,93 +90,87 @@ export function MetricsDashboard({
       </div>
 
       <section className="stock">
-        <h3 className="section-title">Recent decision log</h3>
-        <p className="section-sub">
-          Boundary rule: &gt;70 block (hard_stop) | 40–70 warn | &lt;40 pass. Persisted in SQLite.
-        </p>
+        <h3 className="section-title">{m.recentLogTitle}</h3>
+        <p className="section-sub">{m.recentLogSub}</p>
 
-        {metrics.recent_decisions.length === 0 ? (
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-            No payment checks recorded yet. Run a scenario on the Pay &amp; Protect tab.
-          </p>
-        ) : (
-          <div className="data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Txn ID</th>
-                  <th>Time</th>
-                  <th>Mode</th>
-                  <th>Payee UPI</th>
-                  <th>Amount</th>
-                  <th>Score</th>
-                  <th>Decision</th>
-                  <th>Why flagged</th>
-                  <th>Actions</th>
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{m.thTxnId}</th>
+                <th>{m.thTime}</th>
+                <th>{m.thMode}</th>
+                <th>{m.thPayee}</th>
+                <th>{m.thAmount}</th>
+                <th>{m.thScore}</th>
+                <th>{m.thDecision}</th>
+                <th>{m.thWhy}</th>
+                <th>{m.thAction}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {metrics.recent_decisions.map((row) => (
+                <tr key={row.transaction_id}>
+                  <td className="num" style={{ fontFamily: 'var(--font-outlier)' }}>
+                    {row.transaction_id}
+                  </td>
+                  <td style={{ color: 'var(--color-muted)' }}>{row.timestamp}</td>
+                  <td>{row.mode}</td>
+                  <td style={{ fontFamily: 'var(--font-outlier)', fontSize: 'var(--text-xs)' }}>
+                    {row.payee_upi}
+                  </td>
+                  <td className="num" style={{ fontFamily: 'var(--font-outlier)' }}>
+                    ₹{row.amount.toLocaleString('en-IN')}
+                  </td>
+                  <td className="num" style={{ fontFamily: 'var(--font-outlier)' }}>
+                    {row.risk_score}
+                  </td>
+                  <td>
+                    <span className={`score-band score-band--${row.decision}`}>
+                      {row.decision.toUpperCase()}
+                    </span>
+                  </td>
+                  <td style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink-2)', minWidth: '180px' }}>
+                    {row.why_flagged}
+                  </td>
+                  <td>
+                    <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {row.decision === 'block' && (
+                        <button
+                          type="button"
+                          className="lang-btn"
+                          onClick={() => onReportRow(row)}
+                        >
+                          {m.reportBtn}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="lang-btn"
+                        title="Report this payee as scam (updates mule detector)"
+                        onClick={() => {
+                          void onFeedbackRow(row, 'scam');
+                        }}
+                      >
+                        {m.scamBtn}
+                      </button>
+                      <button
+                        type="button"
+                        className="lang-btn"
+                        title="Mark this transaction as legitimate"
+                        onClick={() => {
+                          void onFeedbackRow(row, 'legit');
+                        }}
+                      >
+                        {m.legitBtn}
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {metrics.recent_decisions.map((row) => (
-                  <tr key={row.transaction_id}>
-                    <td className="num" style={{ fontFamily: 'var(--font-outlier)', fontSize: 'var(--text-xs)' }}>
-                      {row.transaction_id}
-                    </td>
-                    <td style={{ color: 'var(--color-muted)' }}>{row.timestamp}</td>
-                    <td>{row.mode}</td>
-                    <td style={{ fontFamily: 'var(--font-outlier)', fontSize: 'var(--text-xs)' }}>
-                      {row.payee_upi}
-                    </td>
-                    <td className="num" style={{ fontFamily: 'var(--font-outlier)' }}>
-                      ₹{row.amount.toLocaleString('en-IN')}
-                    </td>
-                    <td className="num" style={{ fontFamily: 'var(--font-outlier)' }}>
-                      {row.risk_score}
-                    </td>
-                    <td>
-                      <span className={`score-band score-band--${row.decision}`}>
-                        {row.decision.toUpperCase()}
-                      </span>
-                    </td>
-                    <td style={{ fontSize: 'var(--text-xs)', color: 'var(--color-ink-2)', minWidth: '180px' }}>
-                      {row.why_flagged}
-                    </td>
-                    <td>
-                      <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="lang-btn"
-                          aria-pressed={row.feedback_outcome === 'scam'}
-                          onClick={() => onFeedbackRow(row, 'scam')}
-                          title="Report payee VPA as scam (updates mule detector)"
-                        >
-                          Scam
-                        </button>
-                        <button
-                          type="button"
-                          className="lang-btn"
-                          aria-pressed={row.feedback_outcome === 'legit'}
-                          onClick={() => onFeedbackRow(row, 'legit')}
-                          title="Mark as legitimate transfer"
-                        >
-                          Legit
-                        </button>
-                        {row.decision !== 'pass' && (
-                          <button
-                            type="button"
-                            className="lang-btn"
-                            onClick={() => onReportRow(row)}
-                          >
-                            1930 Draft
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

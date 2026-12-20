@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Download,
   FileWarning,
+  LogOut,
   PhoneOff,
   QrCode,
   RotateCcw,
@@ -16,8 +17,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { ComplaintTracker } from './components/ComplaintTracker';
+import { CustomerDashboard } from './components/CustomerDashboard';
+import { LoginPortal } from './components/LoginPortal';
 import { MetricsDashboard } from './components/MetricsDashboard';
 import { ScamShieldModal } from './components/ScamShieldModal';
+import './dashboards.css';
+import type { AuthSession } from './lib/dashboards';
 import {
   checkPayment,
   DEMO_SCENARIOS,
@@ -32,6 +37,7 @@ import {
   submitFeedback,
 } from './lib/api.js';
 import { UI_STRINGS } from './lib/i18n';
+import { EXTENDED_STRINGS } from './lib/i18nExtended';
 import type {
   CallState,
   ComplaintRecord,
@@ -44,7 +50,7 @@ import type {
   VoiceLang,
 } from './types/scamshield';
 
-type ActiveTab = 'pay' | 'complaints' | 'metrics';
+type ActiveTab = 'login' | 'pay' | 'customer' | 'complaints' | 'metrics';
 
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -63,7 +69,42 @@ function getDemoIcon(id: string) {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('pay');
+  const [session, setSession] = useState<AuthSession | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('scamshield_auth_session');
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthSession;
+        return parsed.role === 'CUSTOMER' ? parsed : null;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    try {
+      const raw = sessionStorage.getItem('scamshield_auth_session');
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthSession;
+        if (parsed.role === 'CUSTOMER') return 'customer';
+      }
+    } catch {
+      // ignore
+    }
+    return 'login';
+  });
+
+  function handleAuthenticated(nextSession: AuthSession) {
+    sessionStorage.setItem('scamshield_auth_session', JSON.stringify(nextSession));
+    setSession(nextSession);
+    setActiveTab('customer');
+  }
+
+  function handleSignOut() {
+    sessionStorage.removeItem('scamshield_auth_session');
+    setSession(null);
+    setActiveTab('login');
+  }
   const [lang, setLang] = useState<VoiceLang>('en');
   const [isMuted, setIsMuted] = useState(false);
   const [audioStatus, setAudioStatus] = useState<'idle' | 'playing' | 'blocked'>('idle');
@@ -119,6 +160,7 @@ export function App() {
   const [metrics, setMetrics] = useState<MetricsResponse>(INITIAL_METRICS as MetricsResponse);
 
   const t = UI_STRINGS[lang];
+  const tx = EXTENDED_STRINGS[lang];
 
   const ensureAudioElement = useCallback(() => {
     if (!activeAudioRef.current) {
@@ -515,6 +557,26 @@ export function App() {
           </a>
 
           <nav className="nav-groove" aria-label="Primary workspace">
+            {!session && (
+              <button
+                type="button"
+                className="nav-groove__btn"
+                aria-selected={activeTab === 'login'}
+                onClick={() => setActiveTab('login')}
+              >
+                {tx.nav.customerLogin}
+              </button>
+            )}
+            {session?.role === 'CUSTOMER' && (
+              <button
+                type="button"
+                className="nav-groove__btn"
+                aria-selected={activeTab === 'customer'}
+                onClick={() => setActiveTab('customer')}
+              >
+                {tx.nav.customerDashboard}
+              </button>
+            )}
             <button
               type="button"
               className="nav-groove__btn"
@@ -550,6 +612,11 @@ export function App() {
           </nav>
 
           <div className="mode-toggle">
+            {session?.role === 'CUSTOMER' && (
+              <span className="session-pill">
+                {session.customer_name} · {session.masked_account}
+              </span>
+            )}
             <div className="lang-pills" role="group" aria-label="Warning language">
               {(['en', 'hi', 'mr'] as VoiceLang[]).map((code) => (
                 <button
@@ -575,6 +642,17 @@ export function App() {
                 Install
               </button>
             )}
+            {session && (
+              <button
+                type="button"
+                className="mode-toggle__btn"
+                onClick={handleSignOut}
+                title="Sign out and switch portal"
+              >
+                <LogOut size={13} />
+                {tx.nav.signOut}
+              </button>
+            )}
             <button
               type="button"
               className="mode-toggle__btn"
@@ -588,11 +666,18 @@ export function App() {
         </div>
       </header>
 
+      {activeTab === 'login' && (
+        <LoginPortal
+          onAuthenticated={handleAuthenticated}
+          onOpenSimulator={() => setActiveTab('pay')}
+        />
+      )}
+
       {activeTab === 'pay' && (
         <>
           {/* Paytm-style Hero Banner */}
           <section className="paytm-hero" id="top">
-            <div className="container paytm-hero__grid">
+            <div className="container paytm-hero__grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
               <div>
                 <div className="paytm-hero__tag">
                   <ShieldCheck size={15} color="var(--color-paytm-cyan)" />
@@ -613,25 +698,6 @@ export function App() {
                     <FileWarning size={17} />
                     {t.heroCtaReport}
                   </button>
-                </div>
-              </div>
-
-              <div className="paytm-hero__stats">
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat1Title}</div>
-                  <div className="hero-stat-card__label">{t.stat1Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat2Title}</div>
-                  <div className="hero-stat-card__label">{t.stat2Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat3Title}</div>
-                  <div className="hero-stat-card__label">{t.stat3Sub}</div>
-                </div>
-                <div className="hero-stat-card">
-                  <div className="hero-stat-card__num">{t.stat4Title}</div>
-                  <div className="hero-stat-card__label">{t.stat4Sub}</div>
                 </div>
               </div>
             </div>
@@ -995,9 +1061,33 @@ export function App() {
           </div>
         )}
 
+        {activeTab === 'customer' && (
+          session?.role === 'CUSTOMER' ? (
+            <CustomerDashboard
+              lang={lang}
+              dpdpAllowed={consentDecision === 'allowed'}
+              onToggleDpdp={(allowed) => handleConsent(allowed ? 'allowed' : 'declined')}
+              onOpenComplaintForTxn={(txnId) =>
+                handleReportFraud({
+                  transaction_id: txnId,
+                  payee_upi: '',
+                  amount: 0,
+                  category: 'OTHER',
+                })
+              }
+            />
+          ) : (
+            <LoginPortal
+              onAuthenticated={handleAuthenticated}
+              onOpenSimulator={() => setActiveTab('pay')}
+            />
+          )
+        )}
+
         {activeTab === 'complaints' && (
           <ComplaintTracker
             key={complaintPrefill?.transaction_id || 'default'}
+            lang={lang}
             complaints={complaints}
             prefill={complaintPrefill}
             onSubmitComplaint={handleSubmitComplaint}
@@ -1006,6 +1096,7 @@ export function App() {
 
         {activeTab === 'metrics' && (
           <MetricsDashboard
+            lang={lang}
             metrics={metrics}
             onRefresh={handleRefreshMetrics}
             onReset={handleResetAll}
@@ -1024,6 +1115,28 @@ export function App() {
 
       {/* Mobile Bottom App Navigation Bar */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        {!session && (
+          <button
+            type="button"
+            className="mobile-bottom-nav__btn"
+            aria-selected={activeTab === 'login'}
+            onClick={() => setActiveTab('login')}
+          >
+            <Shield size={20} />
+            <span>Login</span>
+          </button>
+        )}
+        {session?.role === 'CUSTOMER' && (
+          <button
+            type="button"
+            className="mobile-bottom-nav__btn"
+            aria-selected={activeTab === 'customer'}
+            onClick={() => setActiveTab('customer')}
+          >
+            <Shield size={20} />
+            <span>{tx.nav.customerShort}</span>
+          </button>
+        )}
         <button
           type="button"
           className="mobile-bottom-nav__btn"

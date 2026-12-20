@@ -7,3 +7,4 @@ pub mod mule;
 pub mod scorer;
 pub mod templates;
 pub mod tts;
+pub mod voice_guard;

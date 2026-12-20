@@ -5,7 +5,7 @@ use axum::{
     extract::{Path as AxumPath, State},
     http::{header, header::HeaderValue, Method, StatusCode},
     response::IntoResponse,
-    routing::{get, post},
+    routing::{delete, get, post},
     Router,
 };
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
@@ -115,8 +115,13 @@ pub fn build_router(state: AppState) -> Router {
 
     let api_router = Router::new()
         .route("/health", get(routes::health::health))
+        .route("/auth/admin-login", post(routes::dashboards::admin_login))
+        .route("/auth/customer-otp", post(routes::dashboards::customer_send_otp))
+        .route("/auth/customer-verify", post(routes::dashboards::customer_verify_otp))
         .route("/demo/scenarios", get(routes::demo::scenarios))
         .route("/check-payment", post(routes::payments::check_payment))
+        .route("/voice/intervene", post(routes::voice::intervene))
+        .route("/voice/coercion-check", post(routes::voice::intervene))
         .route(
             "/payments/{txn_id}/action",
             post(routes::payments::record_action),
@@ -137,6 +142,49 @@ pub fn build_router(state: AppState) -> Router {
             get(routes::checks::localize_warning),
         )
         .route("/consent", post(routes::checks::set_consent))
+        .route("/customer/overview", get(routes::dashboards::customer_overview))
+        .route("/customer/accounts", post(routes::dashboards::link_account))
+        .route(
+            "/customer/accounts/{account_id}/action",
+            post(routes::dashboards::account_action),
+        )
+        .route("/customer/autopay", post(routes::dashboards::create_autopay))
+        .route(
+            "/customer/autopay/{mandate_id}/toggle",
+            post(routes::dashboards::toggle_autopay),
+        )
+        .route(
+            "/customer/autopay/{mandate_id}",
+            delete(routes::dashboards::delete_autopay),
+        )
+        .route("/customer/spam/report", post(routes::dashboards::report_spam))
+        .route(
+            "/customer/spam/{msg_id}/action",
+            post(routes::dashboards::update_spam_action),
+        )
+        .route(
+            "/customer/rbi-settings",
+            post(routes::dashboards::update_rbi_settings),
+        )
+        .route(
+            "/customer/support/tickets",
+            post(routes::dashboards::create_support_ticket),
+        )
+        .route(
+            "/support/tickets/{ticket_id}/messages",
+            post(routes::dashboards::post_ticket_message),
+        )
+        .route("/admin/overview", get(routes::dashboards::admin_overview))
+        .route("/admin/payees/flag", post(routes::dashboards::flag_payee))
+        .route("/admin/policies", post(routes::dashboards::update_admin_policy))
+        .route(
+            "/admin/transactions/{txn_id}/override",
+            post(routes::dashboards::override_transaction),
+        )
+        .route(
+            "/admin/tickets/{ticket_id}/status",
+            post(routes::dashboards::update_ticket_status),
+        )
         .fallback(api_not_found)
         .method_not_allowed_fallback(api_method_not_allowed);
 
