@@ -513,12 +513,15 @@ export async function startVoiceAgentSession(txnId, lang, failover) {
   );
 }
 
-/** Same, for the customer dashboard (general scam-safety help, no payment on hold). */
-export async function startCustomerVoiceSession(lang, failover, userId = DEMO_USER_ID) {
-  return postVoiceSession(
-    `${API_BASE}/api/v1/customer/agent-session`,
-    voiceSessionBody(lang, failover, { user_id: userId })
-  );
+/**
+ * Same, for the customer dashboard (general scam-safety help, no payment on hold).
+ * `consent` and `customerName` are used by the Vercel serverless version, which has no
+ * database; the Rust backend reads both from its own database instead.
+ */
+export async function startCustomerVoiceSession(lang, failover, userId = DEMO_USER_ID, extra = {}) {
+  const body = voiceSessionBody(lang, failover, { user_id: userId, consent: extra.consent === true });
+  if (extra.customerName) body.customer_name = String(extra.customerName).slice(0, 80);
+  return postVoiceSession(`${API_BASE}/api/v1/customer/agent-session`, body);
 }
 
 async function postVoiceSession(url, body) {

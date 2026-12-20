@@ -1072,6 +1072,7 @@ export function App() {
             <CustomerDashboard
               lang={lang}
               userId={session.user_id}
+              customerName={session.customer_name}
               voiceAgentAvailable={voiceAgentAvailable}
               dpdpAllowed={consentDecision === 'allowed'}
               onToggleDpdp={(allowed) => handleConsent(allowed ? 'allowed' : 'declined')}

@@ -55,7 +55,8 @@ export function startVoiceAgentSession(
 export function startCustomerVoiceSession(
   lang: VoiceLang,
   failover?: VoiceFailover,
-  userId?: string
+  userId?: string,
+  extra?: { consent?: boolean; customerName?: string }
 ): Promise<VoiceAgentSession>;
 export function getHealth(): Promise<HealthInfo | null>;
 export function setDpdpConsent(consent: boolean, userId?: string): Promise<void>;

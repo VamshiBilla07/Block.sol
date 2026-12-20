@@ -47,6 +47,7 @@ interface CustomerDashboardProps {
   voiceAgentAvailable?: boolean;
   /** Signed-in customer; the backend falls back to the demo customer. */
   userId?: string;
+  customerName?: string;
 }
 
 type TxnFilter = 'ALL' | 'PASS' | 'WARN' | 'BLOCK';
@@ -59,6 +60,7 @@ export function CustomerDashboard({
   onOpenComplaintForTxn,
   voiceAgentAvailable = false,
   userId,
+  customerName,
 }: CustomerDashboardProps) {
   const cd = EXTENDED_STRINGS[lang].customer;
   const [section, setSection] = useState<CustomerSection>('payments');
@@ -875,7 +877,12 @@ export function CustomerDashboard({
                     </button>
                   </p>
                 )}
-                <VoiceAssistant lang={lang} userId={userId} />
+                <VoiceAssistant
+                  lang={lang}
+                  userId={userId}
+                  consent={dpdpAllowed}
+                  customerName={customerName}
+                />
               </div>
             )}
             <div className="md-two-col">

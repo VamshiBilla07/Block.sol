@@ -159,12 +159,15 @@ interface VoiceAssistantProps {
   txnId?: string;
   /** Customer dashboard only; defaults to the demo customer on the backend. */
   userId?: string;
+  /** Customer dashboard only: the user's AI-processing consent and display name. */
+  consent?: boolean;
+  customerName?: string;
   lang: VoiceLang;
   /** Called when the live call starts, so the page can stop its own warning audio. */
   onCallStart?: () => void;
 }
 
-export function VoiceAssistant({ txnId, userId, lang, onCallStart }: VoiceAssistantProps) {
+export function VoiceAssistant({ txnId, userId, consent, customerName, lang, onCallStart }: VoiceAssistantProps) {
   const t: Strings = txnId ? STRINGS[lang] : { ...STRINGS[lang], ...DASHBOARD_STRINGS[lang] };
   const [phase, setPhase] = useState<Phase>('idle');
   const [agentSpeaking, setAgentSpeaking] = useState(false);
@@ -200,7 +203,7 @@ export function VoiceAssistant({ txnId, userId, lang, onCallStart }: VoiceAssist
   const requestSession = (failover?: VoiceFailover): Promise<VoiceAgentSession> =>
     txnId
       ? startVoiceAgentSession(txnId, langRef.current, failover)
-      : startCustomerVoiceSession(langRef.current, failover, userId);
+      : startCustomerVoiceSession(langRef.current, failover, userId, { consent, customerName });
 
   const showError = (err: unknown) => {
     const code = (err as { code?: string })?.code;

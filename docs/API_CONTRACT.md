@@ -197,7 +197,7 @@ The frontend's demo controller loads these and fires them through `/check-paymen
 
 Two ways to start a call:
 - `POST /api/v1/checks/{txn_id}/agent-session`: about a paused payment.
-- `POST /api/v1/customer/agent-session`: from the customer dashboard (no payment on hold). Body may add `"user_id"` (defaults to the demo customer).
+- `POST /api/v1/customer/agent-session`: from the customer dashboard (no payment on hold). Body may add `"user_id"` (defaults to the demo customer), `"consent"` and `"customer_name"`. On Vercel this route and `GET /api/v1/health` run as serverless functions (`api/`) with no database, so they use `consent` (must be `true`) and `customer_name` from the browser; the Rust backend reads both from its database instead.
 
 Body (all optional): `{ "language": "hi" }`. When a live call dropped, also send `"failed_account"` (the `account` from the earlier response), `"failure"` (the error text, ≤500 chars) and `"history"` (≤20 lines of `{ "role": "agent" | "user", "text": "…" }`, ≤600 chars each). That account is rested and skipped, and the transcript goes to the backup agent so it carries on.
 
