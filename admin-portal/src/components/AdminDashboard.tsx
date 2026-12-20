@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -40,6 +40,8 @@ export function AdminDashboard() {
   const [filter, setFilter] = useState<DecisionFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTxn, setSelectedTxn] = useState<DashboardTxn | null>(null);
+  const [alertTxn, setAlertTxn] = useState<DashboardTxn | null>(null);
+  const seenFlaggedRef = useRef<Set<string>>(new Set());
   const [pendingOverride, setPendingOverride] = useState<{
     txnId: string;
     action: 'HOLD_SETTLEMENT' | 'CONFIRM_FRAUD_BLOCK_VPA' | 'APPROVE_GENUINE';
@@ -77,6 +79,14 @@ export function AdminDashboard() {
         }
         return overview.live_transactions[0] ?? null;
       });
+      const newestFlagged = overview.live_transactions.find((t) => {
+        const d = (t.decision || '').toUpperCase();
+        return d === 'BLOCK' || d === 'HARD_STOP' || d === 'WARN';
+      });
+      if (newestFlagged && !seenFlaggedRef.current.has(newestFlagged.txn_id)) {
+        seenFlaggedRef.current.add(newestFlagged.txn_id);
+        setAlertTxn(newestFlagged);
+      }
       setActiveTicketId((prev) => prev || overview.support_queue[0]?.ticket_id || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load admin operations data');
@@ -93,7 +103,7 @@ export function AdminDashboard() {
     if (!autoRefresh) return;
     const id = window.setInterval(() => {
       void load();
-    }, 5000);
+    }, 3000);
     return () => window.clearInterval(id);
   }, [autoRefresh, load]);
 
@@ -200,7 +210,13 @@ export function AdminDashboard() {
   }
 
   const filteredTxns = (data?.live_transactions ?? []).filter((t) => {
-    const matchesFilter = filter === 'ALL' ? true : t.decision === filter;
+    const dec = (t.decision || '').toUpperCase();
+    const matchesFilter =
+      filter === 'ALL'
+        ? true
+        : filter === 'BLOCK'
+        ? dec === 'BLOCK' || dec === 'HARD_STOP'
+        : dec === filter;
     const q = searchQuery.trim().toLowerCase();
     const matchesQuery =
       !q ||
@@ -253,6 +269,140 @@ export function AdminDashboard() {
           <button type="button" className="md-link-btn" onClick={() => setNotice(null)}>
             Dismiss
           </button>
+        </div>
+      )}
+
+      {/* Real-Time Admin Fraud Alert Pop-up Notification */}
+      {alertTxn && (
+        <div className="cx-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-alert-title">
+          <div className="cx-modal" style={{ maxWidth: '600px', borderTop: '4px solid #dc2626' }}>
+            <div className="md-card__head" style={{ marginBottom: '12px' }}>
+              <div className="md-card__title-row">
+                <ShieldAlert size={20} color="#dc2626" />
+                <h2 id="admin-alert-title" style={{ color: '#b91c1c' }}>
+                  Flagged Illegitimate Transfer Detected
+                </h2>
+              </div>
+              <span className="md-status md-status--block">
+                <XCircle size={13} />
+                {alertTxn.decision} · {alertTxn.risk_score}/100
+              </span>
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                border: '1px solid rgba(220, 38, 38, 0.25)',
+                color: '#991b1b',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                marginBottom: '14px',
+              }}
+            >
+              Settlement Held: ₹0.00 moved — money did NOT enter or leave the account.
+            </div>
+
+            <div className="md-inspector__grid" style={{ marginBottom: '14px' }}>
+              <div>
+                <span className="md-row-sub">Customer Account Holder</span>
+                <strong>
+                  {alertTxn.user_id.startsWith('u_demo_1') ? 'Arjun Mehta' : alertTxn.user_id} ({alertTxn.user_id})
+                </strong>
+                <div className="md-row-sub">
+                  {alertTxn.user_id.startsWith('u_demo_1')
+                    ? 'HDFC Bank · XXXX-XXXX-4821 · arjun.mehta@okhdfcbank (IFSC: HDFC0001042)'
+                    : 'Linked UPI Account Verified'}
+                </div>
+              </div>
+              <div>
+                <span className="md-row-sub">Payee / Counterparty UPI ID</span>
+                <strong>{alertTxn.payee_name || 'Unknown Payee'}</strong>
+                <div className="md-row-sub"><code>{alertTxn.payee_vpa}</code></div>
+              </div>
+              <div>
+                <span className="md-row-sub">Payment Method &amp; Amount</span>
+                <strong>
+                  {alertTxn.txn_type === 'collect' ? 'UPI Collect Request' : 'UPI Send'} · {formatInr(alertTxn.amount)}
+                </strong>
+              </div>
+              <div>
+                <span className="md-row-sub">Transaction ID &amp; Scam Vector</span>
+                <strong><code>{alertTxn.txn_id}</code></strong>
+                <div className="md-row-sub">{alertTxn.scam_type} · Score {alertTxn.model_score} → {alertTxn.risk_score}/100</div>
+              </div>
+              <div>
+                <span className="md-row-sub">Device Context &amp; Guardrails</span>
+                <strong>
+                  {alertTxn.on_active_call ? 'ON ACTIVE CALL' : 'Idle'} · Cool-off {alertTxn.cooloff_seconds}s
+                </strong>
+                <div className="md-row-sub">
+                  {alertTxn.guardrails.length > 0 ? alertTxn.guardrails.join(', ') : 'ML + LLM Scorer'}
+                </div>
+              </div>
+              <div>
+                <span className="md-row-sub">Note / Message</span>
+                <strong>{alertTxn.note || alertTxn.shared_message || 'None'}</strong>
+              </div>
+            </div>
+
+            {alertTxn.reasons.length > 0 && (
+              <div style={{ marginBottom: '14px', fontSize: '0.82rem' }}>
+                <strong>Flagged Reasons:</strong>
+                <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
+                  {alertTxn.reasons.slice(0, 4).map((r, idx) => (
+                    <li key={idx}>
+                      {String(r.label || r.code || 'Risk signal')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="md-chip-row">
+              <button
+                type="button"
+                className="btn btn--danger"
+                onClick={() => {
+                  const id = alertTxn.txn_id;
+                  setAlertTxn(null);
+                  void handleOverride(id, 'CONFIRM_FRAUD_BLOCK_VPA', 'Blocked from Admin real-time alert popup');
+                }}
+              >
+                Confirm Fraud &amp; Block VPA
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  const id = alertTxn.txn_id;
+                  setAlertTxn(null);
+                  void handleOverride(id, 'HOLD_SETTLEMENT', 'Settlement held from Admin alert popup');
+                }}
+              >
+                Hold Settlement
+              </button>
+              <button
+                type="button"
+                className="btn btn--card"
+                onClick={() => {
+                  setSelectedTxn(alertTxn);
+                  setSection('live');
+                  setAlertTxn(null);
+                }}
+              >
+                Inspect Trace
+              </button>
+              <button
+                type="button"
+                className="btn btn--card"
+                onClick={() => setAlertTxn(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -504,10 +654,14 @@ export function AdminDashboard() {
                             <td><strong>{formatInr(t.amount)}</strong></td>
                             <td>{t.model_score} → <strong>{t.risk_score}</strong></td>
                             <td>
-                              <span className={`md-status md-status--${t.decision.toLowerCase()}`}>
+                              <span
+                                className={`md-status md-status--${
+                                  t.decision === 'HARD_STOP' ? 'block' : t.decision.toLowerCase()
+                                }`}
+                              >
                                 {t.decision === 'PASS' && <CheckCircle2 size={13} />}
                                 {t.decision === 'WARN' && <AlertTriangle size={13} />}
-                                {t.decision === 'BLOCK' && <XCircle size={13} />}
+                                {(t.decision === 'BLOCK' || t.decision === 'HARD_STOP') && <XCircle size={13} />}
                                 {t.decision}
                               </span>
                             </td>
