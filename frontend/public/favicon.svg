@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#002970"/>
-  <text x="32" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" letter-spacing="-0.8">
-    <tspan fill="#ffffff">pay</tspan><tspan fill="#00baf2">tm</tspan>
-  </text>
-</svg>
